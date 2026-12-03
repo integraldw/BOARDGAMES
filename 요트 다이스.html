@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>요트 다이스 (Yacht Dice) - Clubhouse 51 Style</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (둥근 모서리 3D 주사위 렌더링용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Noto Sans KR & Outfit (숫자 가독성) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --wood-dark: #4a2e1b;
+      --wood-mid: #6e4528;
+      --wood-light: #8c5a36;
+      --felt-green: #2c5e3b;
+      --felt-dark: #1f442a;
+      --paper-bg: #fcf9f2;
+      --paper-line: #ded6c6;
+      --p1-color: #d94136;
+      --p1-light: #fdeceb;
+      --p2-color: #2563eb;
+      --p2-light: #ebf3fe;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--wood-dark);
+      /* 따뜻한 원목 나뭇결 패턴 재현 */
+      background-image: 
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 2px,
+          transparent 2px,
+          transparent 12px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.08) 0px,
+          rgba(0, 0, 0, 0.08) 1px,
+          transparent 1px,
+          transparent 28px
+        ),
+        radial-gradient(circle at 50% 35%, #8b5a36 0%, #5c3921 60%, #3d2414 100%);
+      color: #2b241d;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-num {
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+    }
+
+    /* 종이 질감 점수표 */
+    .scorecard-paper {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(#e5dec9 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+      box-shadow: 
+        0 12px 28px rgba(0, 0, 0, 0.45),
+        0 2px 6px rgba(0, 0, 0, 0.3),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+      border-radius: 14px;
+      position: relative;
+    }
+
+    /* 상단 클립보드 금속 클립 장식 */
+    .clipboard-clip {
+      background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 50%, #64748b 100%);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.8);
+    }
+
+    /* 킵(Keep) 트레이 홈 패인 원목 느낌 */
+    .keep-tray {
+      background: linear-gradient(180deg, rgba(28, 15, 7, 0.65) 0%, rgba(46, 26, 13, 0.45) 100%);
+      box-shadow: 
+        inset 0 4px 10px rgba(0, 0, 0, 0.65),
+        0 1px 0 rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(30, 16, 8, 0.5);
+    }
+
+    .keep-slot {
+      background: rgba(0, 0, 0, 0.22);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+    }
+
+    /* 주사위 굴림 매트 (부드러운 펠트/가죽 매트 감성) */
+    .roll-arena {
+      background: radial-gradient(ellipse at center, #356e47 0%, #244f32 75%, #1a3b25 100%);
+      box-shadow: 
+        inset 0 4px 16px rgba(0, 0, 0, 0.55),
+        0 6px 16px rgba(0, 0, 0, 0.35),
+        0 0 0 4px #472b18,
+        0 0 0 6px rgba(255, 255, 255, 0.12);
+    }
+
+    /* 3D 주사위 씬 래퍼 (바운스, 궤적 이동, 그림자 담당) */
+    .die-stage {
+      width: 60px;
+      height: 60px;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @media (min-width: 640px) {
+      .die-stage {
+        width: 68px;
+        height: 68px;
+      }
+    }
+
+    .die-stage.is-rolling,
+    .die-stage.disabled {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .die-stage:hover:not(.disabled):not(.is-rolling) {
+      transform: translateY(-6px) scale(1.06);
+    }
+
+    .die-stage:active:not(.disabled):not(.is-rolling) {
+      transform: translateY(1px) scale(0.96);
+    }
+
+    /* 바닥 동적 그림자 */
+    .die-shadow {
+      position: absolute;
+      inset: 4px;
+      border-radius: 16px;
+      background: radial-gradient(circle, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.18) 65%, transparent 100%);
+      transform: translateY(8px) scale(0.96);
+      filter: blur(4px);
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      z-index: 0;
+    }
+
+    .die-stage.kept .die-shadow {
+      transform: translateY(5px) scale(0.94);
+      opacity: 0.75;
+    }
+
+    /* WebGL 둥근 3D 주사위 캔버스 래퍼 */
+    .die-canvas-wrap {
+      position: absolute;
+      inset: -14px;
+      z-index: 2;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .die-canvas-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+
+    .die-canvas-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* 킵(Keep) 상태 금색 광택 링 (정지 상태에서만 표시) */
+    .die-stage.kept:not(.is-rolling)::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 14px;
+      border: 2.5px solid #fbbf24;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* 주사위 던지기 & 바운스 궤적 애니메이션 (스테이지 이동 + 높이감) */
+    @keyframes throwBounceStage {
+      0% {
+        transform: translate(var(--start-x, -80px), var(--start-y, 40px)) scale(1.24);
+      }
+      35% {
+        transform: translate(calc(var(--start-x, -80px) * 0.32), -30px) scale(1.18);
+      }
+      60% {
+        transform: translate(0px, 5px) scale(0.96);
+      }
+      76% {
+        transform: translate(0px, -13px) scale(1.04);
+      }
+      89% {
+        transform: translate(0px, 2px) scale(0.99);
+      }
+      100% {
+        transform: translate(0px, 0px) scale(1) rotateZ(var(--tilt-z, 0deg));
+      }
+    }
+
+    /* 그림자 바운스 연동 애니메이션 */
+    @keyframes throwBounceShadow {
+      0% {
+        transform: translate(var(--start-x, -80px), calc(var(--start-y, 40px) + 30px)) scale(0.62);
+        opacity: 0.22;
+      }
+      35% {
+        transform: translate(calc(var(--start-x, -80px) * 0.32), 26px) scale(0.7);
+        opacity: 0.3;
+      }
+      60% {
+        transform: translate(0px, 6px) scale(1.04);
+        opacity: 0.65;
+      }
+      76% {
+        transform: translate(0px, 18px) scale(0.82);
+        opacity: 0.4;
+      }
+      100% {
+        transform: translate(0px, 8px) scale(0.96);
+        opacity: 0.55;
+      }
+    }
+
+    .die-stage.is-rolling {
+      animation: throwBounceStage var(--roll-dur, 1250ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .die-stage.is-rolling .die-shadow {
+      animation: throwBounceShadow var(--roll-dur, 1250ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 킵/해제 부드러운 착지 pop */
+    @keyframes settlePop {
+      0% { transform: scale(0.82) translateY(-12px); }
+      65% { transform: scale(1.06) translateY(2px); }
+      100% { transform: scale(1) translateY(0) rotateZ(var(--tilt-z, 0deg)); }
+    }
+
+    .die-stage.just-moved {
+      animation: settlePop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 주사위 컵 흔들림 아이콘 애니메이션 */
+    @keyframes cupShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-22deg) translateY(-3px) scale(1.12); }
+      45% { transform: rotate(20deg) translateY(-2px) scale(1.12); }
+      70% { transform: rotate(-14deg) scale(1.06); }
+      85% { transform: rotate(10deg) scale(1.02); }
+    }
+
+    .cup-shaking {
+      display: inline-block;
+      animation: cupShake 0.45s ease-in-out;
+    }
+
+    /* 굴리기 버튼 3D 스위치 스타일 */
+    .btn-roll {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 
+        0 5px 0 #92400e,
+        0 8px 16px rgba(0, 0, 0, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.6);
+      transition: all 0.12s ease;
+    }
+
+    .btn-roll:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-roll:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 
+        0 1px 0 #92400e,
+        0 3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-roll:disabled {
+      background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
+      box-shadow: 0 4px 0 #4b5563;
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    /* 점수표 행 호버 및 선택 가능 상태 */
+    .score-cell-available {
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .score-cell-available:hover {
+      background-color: rgba(245, 158, 11, 0.22) !important;
+    }
+
+    /* 족보 달성 배너 애니메이션 */
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+      20% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+      80% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+    }
+    .callout-banner {
+      animation: bannerPop 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 스크롤바 커스텀 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 85, 58, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen justify-between">
+
+  <!-- 상단 헤더 바 -->
+  <header class="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 z-10">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center shadow-md border border-amber-300 text-white font-num font-black text-xl">
+        🎲
+      </div>
+      <div>
+        <h1 class="text-white font-black text-base sm:text-xl tracking-tight drop-shadow">
+          요트 다이스 <span class="text-amber-300 font-num font-bold text-xs sm:text-sm ml-1">YACHT DICE</span>
+        </h1>
+        <p class="text-amber-100/75 text-[11px] sm:text-xs hidden sm:block">세계 놀이 대전 스타일 로컬 테이블탑</p>
+      </div>
+    </div>
+
+    <!-- 상단 컨트롤 버튼들 -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- 모드 선택 배지/버튼 -->
+      <button id="btnModeModal" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-100 border border-amber-400/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow transition">
+        <span id="currentModeLabel">👥 2인 대전</span>
+        <span class="text-[10px] opacity-75">▼</span>
+      </button>
+
+      <!-- 이름 수정 -->
+      <button id="btnEditNames" title="플레이어 이름 변경" class="p-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-100 border border-amber-400/30 text-xs sm:text-sm shadow transition">
+        ✏️
+      </button>
+
+      <!-- 사운드 토글 -->
+      <button id="btnSoundToggle" title="효과음 켜기/끄기" class="p-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-100 border border-amber-400/30 text-xs sm:text-sm shadow transition">
+        🔊
+      </button>
+
+      <!-- 규칙 도움말 -->
+      <button id="btnRules" title="게임 규칙 및 족보" class="px-2.5 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-100 border border-amber-400/30 text-xs sm:text-sm font-bold shadow transition">
+        ? 규칙
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 게임 보드 영역 -->
+  <main class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-2 flex-1 flex flex-col lg:flex-row items-stretch justify-center gap-4 lg:gap-6">
+
+    <!-- 왼쪽: 주사위 테이블 & 킵 트레이 영역 -->
+    <section class="w-full lg:w-[48%] flex flex-col justify-between gap-3 sm:gap-4">
+
+      <!-- 현재 턴 & 라운드 상태 카드 -->
+      <div class="bg-amber-950/55 backdrop-blur-sm border border-amber-200/20 rounded-2xl p-3 sm:p-4 flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-3">
+          <div id="turnIndicatorBadge" class="w-11 h-11 rounded-xl flex items-center justify-center font-num font-black text-white text-lg shadow-md transition-colors duration-300 bg-[#d94136]">
+            P1
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="turnPlayerName" class="text-white font-black text-base sm:text-lg tracking-tight">플레이어 1</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold border border-amber-400/30">차례</span>
+            </div>
+            <p id="turnGuideText" class="text-amber-100/80 text-xs sm:text-sm mt-0.5">
+              주사위를 굴려 게임을 시작하세요!
+            </p>
+          </div>
+        </div>
+
+        <div class="text-right">
+          <div class="text-[11px] text-amber-200/70 font-bold uppercase tracking-wider">ROUND</div>
+          <div class="font-num font-black text-white text-xl sm:text-2xl leading-none mt-0.5">
+            <span id="roundCurrent" class="text-amber-300">1</span><span class="text-sm text-amber-100/60"> / 12</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 킵(Keep) 트레이 영역 -->
+      <div class="keep-tray rounded-2xl p-3 sm:p-4">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-amber-300 text-sm">🔒</span>
+            <span class="text-amber-100 font-bold text-xs sm:text-sm">KEEP 트레이 (고정된 주사위)</span>
+          </div>
+          <span class="text-[11px] text-amber-200/65">주사위를 터치하여 킵/해제</span>
+        </div>
+
+        <!-- 5개의 킵 슬롯 -->
+        <div id="keepSlotsContainer" class="grid grid-cols-5 gap-2 sm:gap-3 place-items-center min-h-[68px] sm:min-h-[76px]">
+          <div class="keep-slot w-[60px] h-[60px] sm:w-[68px] sm:h-[68px] rounded-2xl flex items-center justify-center" data-slot="0"></div>
+          <div class="keep-slot w-[60px] h-[60px] sm:w-[68px] sm:h-[68px] rounded-2xl flex items-center justify-center" data-slot="1"></div>
+          <div class="keep-slot w-[60px] h-[60px] sm:w-[68px] sm:h-[68px] rounded-2xl flex items-center justify-center" data-slot="2"></div>
+          <div class="keep-slot w-[60px] h-[60px] sm:w-[68px] sm:h-[68px] rounded-2xl flex items-center justify-center" data-slot="3"></div>
+          <div class="keep-slot w-[60px] h-[60px] sm:w-[68px] sm:h-[68px] rounded-2xl flex items-center justify-center" data-slot="4"></div>
+        </div>
+      </div>
+
+      <!-- 주사위 굴림 매트 (Roll Arena) -->
+      <div class="roll-arena rounded-2xl p-4 sm:p-6 flex-1 min-h-[190px] sm:min-h-[230px] flex flex-col items-center justify-center relative overflow-hidden">
+        <!-- 중앙 장식 링 -->
+        <div class="absolute inset-4 border border-white/10 rounded-xl pointer-events-none"></div>
+
+        <!-- 좌측 하단 다이스 컵 인디케이터 -->
+        <div id="diceCupIndicator" class="absolute bottom-2.5 left-3.5 flex items-center gap-1.5 text-emerald-100/50 text-xs pointer-events-none select-none">
+          <span id="diceCupIcon" class="text-lg">🥤</span>
+          <span class="hidden sm:inline font-medium text-[11px]">Space바로 굴리기</span>
+        </div>
+
+        <!-- 특별 족보 알림 배너 (요트, 풀하우스 등 달성 시) -->
+        <div id="calloutContainer" class="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none"></div>
+
+        <!-- 굴려진 주사위가 놓이는 공간 -->
+        <div id="activeDiceContainer" class="flex flex-wrap items-center justify-center gap-3.5 sm:gap-5 z-10 min-h-[84px]">
+          <!-- 3D 주사위 DOM이 동적으로 렌더링됨 -->
+        </div>
+
+        <!-- 초기 안내 문구 (첫 굴림 전) -->
+        <div id="arenaPlaceholder" class="text-center text-emerald-100/70 text-xs sm:text-sm font-medium mt-2">
+          아래 <strong class="text-amber-300">[주사위 굴리기]</strong> 버튼을 눌러주세요
+        </div>
+      </div>
+
+      <!-- 하단 굴리기 컨트롤 바 -->
+      <div class="bg-amber-950/55 border border-amber-200/20 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 shadow-lg">
+        <!-- 남은 굴림 횟수 표시 (LED/칩 스타일) -->
+        <div class="flex flex-col">
+          <span class="text-[11px] text-amber-200/80 font-bold mb-1">남은 굴림 기회</span>
+          <div class="flex items-center gap-2" id="rollsLeftDots">
+            <span class="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] border border-white/60 transition-all"></span>
+            <span class="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] border border-white/60 transition-all"></span>
+            <span class="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] border border-white/60 transition-all"></span>
+            <span id="rollsLeftText" class="font-num font-black text-white text-sm ml-1">3회</span>
+          </div>
+        </div>
+
+        <!-- 굴리기 버튼 -->
+        <button id="btnRollDice" class="btn-roll px-6 sm:px-8 py-3 sm:py-3.5 rounded-xl text-white font-black text-base sm:text-lg tracking-wide flex items-center gap-2">
+          <span>🎲 주사위 굴리기</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 오른쪽: 종이 질감 점수표 (Scorecard) -->
+    <section class="w-full lg:w-[52%] flex flex-col">
+      <div class="scorecard-paper flex-1 flex flex-col overflow-hidden border border-[#d6ccb8]">
+        <!-- 상단 클립 장식 -->
+        <div class="w-24 h-2.5 mx-auto rounded-b-lg clipboard-clip"></div>
+
+        <!-- 점수표 헤더 (플레이어 컬럼) -->
+        <div class="px-3 sm:px-4 pt-2 pb-2 border-b-2 border-[#cfc4ae] grid grid-cols-12 items-center bg-[#f5efe2]">
+          <div class="col-span-6 sm:col-span-6">
+            <span class="text-xs font-black text-stone-500 tracking-wider uppercase">족보 / 카테고리</span>
+          </div>
+          <!-- P1 헤더 -->
+          <div id="p1ColHeader" class="col-span-3 text-center py-1 px-1 rounded-lg transition-all bg-[#fdeceb] border border-[#d94136]/40">
+            <div id="p1HeaderName" class="text-xs sm:text-sm font-black text-[#d94136] truncate">플레이어 1</div>
+          </div>
+          <!-- P2 헤더 -->
+          <div id="p2ColHeader" class="col-span-3 text-center py-1 px-1 rounded-lg transition-all ml-1">
+            <div id="p2HeaderName" class="text-xs sm:text-sm font-black text-[#2563eb] truncate">플레이어 2</div>
+          </div>
+        </div>
+
+        <!-- 점수표 본문 스크롤/리스트 영역 -->
+        <div class="flex-1 overflow-y-auto divide-y divide-[#e6decb] text-xs sm:text-sm" id="scorecardBody">
+          <!-- JS에서 12개 족보 + 소계 + 보너스 + 총점 행을 정교하게 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="w-full max-w-6xl mx-auto px-4 py-2 text-center text-amber-100/50 text-[11px]">
+    한 화면 로컬 플레이 지원 • 빈 점수 칸을 터치하면 점수가 기록되고 다음 턴으로 넘어갑니다
+  </footer>
+
+  <!-- ==================== 모달 1: 게임 모드 선택 / 새 게임 ==================== -->
+  <div id="modeModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-2 border-[#d6ccb8] rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+      <h2 class="text-xl font-black text-stone-800 mb-1">🎲 새 게임 모드 선택</h2>
+      <p class="text-xs sm:text-sm text-stone-500 mb-4">원하는 플레이 방식을 선택하면 새 게임이 시작됩니다.</p>
+
+      <div class="space-y-2.5">
+        <button data-mode="2p" class="mode-select-btn w-full p-3.5 rounded-xl border-2 border-stone-200 hover:border-amber-500 hover:bg-amber-50/70 text-left transition flex items-center justify-between group">
+          <div>
+            <div class="font-black text-stone-800 text-base group-hover:text-amber-700">👥 2인 대전 (같은 화면)</div>
+            <div class="text-xs text-stone-500 mt-0.5">친구와 한 기기를 번갈아 보며 12라운드 대결</div>
+          </div>
+          <span class="text-amber-500 font-bold text-lg">→</span>
+        </button>
+
+        <button data-mode="cpu" class="mode-select-btn w-full p-3.5 rounded-xl border-2 border-stone-200 hover:border-blue-500 hover:bg-blue-50/70 text-left transition flex items-center justify-between group">
+          <div>
+            <div class="font-black text-stone-800 text-base group-hover:text-blue-700">🤖 VS CPU (AI 대전)</div>
+            <div class="text-xs text-stone-500 mt-0.5">전략적인 컴퓨터 AI와 1:1 승부</div>
+          </div>
+          <span class="text-blue-500 font-bold text-lg">→</span>
+        </button>
+
+        <button data-mode="1p" class="mode-select-btn w-full p-3.5 rounded-xl border-2 border-stone-200 hover:border-emerald-500 hover:bg-emerald-50/70 text-left transition flex items-center justify-between group">
+          <div>
+            <div class="font-black text-stone-800 text-base group-hover:text-emerald-700">🎯 1인 연습 (하이스코어 도전)</div>
+            <div class="text-xs text-stone-500 mt-0.5">혼자서 최고 점수 기록에 도전</div>
+          </div>
+          <span class="text-emerald-500 font-bold text-lg">→</span>
+        </button>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button id="btnCloseModeModal" class="px-4 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-sm">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 플레이어 이름 변경 ==================== -->
+  <div id="nameModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-2 border-[#d6ccb8] rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl">
+      <h2 class="text-lg font-black text-stone-800 mb-3">✏️ 플레이어 이름 설정</h2>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-[#d94136] mb-1">플레이어 1 (RED)</label>
+          <input id="inputP1Name" type="text" maxlength="10" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:outline-none focus:border-[#d94136] font-bold text-stone-800 bg-white" />
+        </div>
+        <div id="p2NameInputGroup">
+          <label class="block text-xs font-bold text-[#2563eb] mb-1">플레이어 2 (BLUE)</label>
+          <input id="inputP2Name" type="text" maxlength="10" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:outline-none focus:border-[#2563eb] font-bold text-stone-800 bg-white" />
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btnCancelName" class="px-4 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-sm">취소</button>
+        <button id="btnSaveName" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 3: 게임 규칙 도움말 ==================== -->
+  <div id="rulesModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-2 border-[#d6ccb8] rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between bg-[#f5efe2]">
+        <h2 class="text-lg font-black text-stone-800">📖 요트 다이스 규칙 & 족보</h2>
+        <button id="btnCloseRulesTop" class="w-8 h-8 rounded-lg bg-stone-200 hover:bg-stone-300 font-bold text-stone-600">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-stone-700 leading-relaxed">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <h3 class="font-black text-amber-900 mb-1">🎮 기본 진행 방식</h3>
+          <ul class="list-disc pl-4 space-y-1">
+            <li>총 <strong>12라운드</strong> 동안 진행되며, 매 턴 주사위 5개를 최대 <strong>3번</strong>까지 굴릴 수 있습니다.</li>
+            <li>원하는 주사위를 터치하면 상단 <strong>KEEP 트레이</strong>로 이동해 다음 굴림에서 고정됩니다.</li>
+            <li>점수표의 빈 칸 중 하나를 선택해 점수를 확정해야 턴이 종료됩니다. (조건이 맞지 않으면 0점으로 기록 가능)</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="font-black text-stone-800 mb-1.5">🔢 상단 섹션 (숫자 족보)</h3>
+          <p class="text-stone-600 mb-1"><strong>에이스(1) ~ 식스(6):</strong> 해당 숫자가 나온 주사위의 눈을 모두 더합니다.</p>
+          <p class="text-amber-700 font-bold">★ 상단 보너스 (+35점): 에이스~식스 점수의 합이 63점 이상이면 보너스 35점을 획득합니다!</p>
+        </div>
+
+        <div>
+          <h3 class="font-black text-stone-800 mb-1.5">🏆 하단 섹션 (특수 족보)</h3>
+          <ul class="space-y-1.5 border-t border-stone-200 pt-2">
+            <li><strong>초이스 (Choice):</strong> 주사위 5개 눈의 총합</li>
+            <li><strong>포 다이스 (4 of a Kind):</strong> 동일한 숫자 4개 이상 시, 주사위 5개 눈의 총합</li>
+            <li><strong>풀 하우스 (Full House):</strong> 동일 숫자 3개 + 다른 동일 숫자 2개 조합 시 <strong class="text-amber-700">고정 25점</strong></li>
+            <li><strong>스몰 스트레이트 (S. Straight):</strong> 연속된 숫자 4개 이상(예: 1-2-3-4) 시 <strong class="text-amber-700">고정 15점</strong></li>
+            <li><strong>라지 스트레이트 (L. Straight):</strong> 연속된 숫자 5개(1-2-3-4-5 또는 2-3-4-5-6) 시 <strong class="text-amber-700">고정 30점</strong></li>
+            <li><strong>요트 (Yacht):</strong> 주사위 5개가 모두 같은 숫자일 시 <strong class="text-red-600">고정 50점</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div class="p-3.5 border-t border-stone-200 bg-[#f5efe2] flex justify-end">
+        <button id="btnCloseRules" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 4: 게임 종료 결과 발표 ==================== -->
+  <div id="resultModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-4 border-amber-400 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl relative overflow-hidden">
+      <div class="text-4xl mb-2" id="resultTrophy">🏆</div>
+      <h2 id="resultHeadline" class="text-2xl font-black text-stone-800 mb-1">게임 종료!</h2>
+      <p id="resultSubtext" class="text-sm text-stone-500 mb-5">12라운드의 모든 승부가 끝났습니다.</p>
+
+      <div id="resultScoresBox" class="grid grid-cols-2 gap-3 mb-6">
+        <!-- JS에서 최종 점수 카드 삽입 -->
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="btnPlayAgain" class="flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-md transition">
+          🔄 같은 모드로 다시 하기
+        </button>
+        <button id="btnResultChangeMode" class="py-3 px-4 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-sm transition">
+          모드 변경
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 게임 데이터 및 족보 상수 정의
+     * ============================================================================
+     */
+    const CATEGORIES = [
+      { id: 'ones',          name: '에이스 (1)',       desc: '1이 나온 주사위 합',         section: 'upper', icon: '⚀' },
+      { id: 'twos',          name: '듀스 (2)',         desc: '2가 나온 주사위 합',         section: 'upper', icon: '⚁' },
+      { id: 'threes',        name: '트레이 (3)',       desc: '3이 나온 주사위 합',         section: 'upper', icon: '⚂' },
+      { id: 'fours',         name: '포 (4)',           desc: '4가 나온 주사위 합',         section: 'upper', icon: '⚃' },
+      { id: 'fives',         name: '파이브 (5)',       desc: '5가 나온 주사위 합',         section: 'upper', icon: '⚄' },
+      { id: 'sixes',         name: '식스 (6)',         desc: '6이 나온 주사위 합',         section: 'upper', icon: '⚅' },
+      { id: 'choice',        name: '초이스',           desc: '주사위 5개 눈의 총합',       section: 'lower', icon: '➕' },
+      { id: 'fourKind',      name: '포 다이스',        desc: '같은 눈 4개 이상 시 총합',   section: 'lower', icon: '🎲' },
+      { id: 'fullHouse',     name: '풀 하우스',        desc: '3개 + 2개 동일 시 25점',     section: 'lower', icon: '🏠' },
+      { id: 'smallStraight', name: '스몰 스트레이트',  desc: '연속 숫자 4개 이상 시 15점', section: 'lower', icon: '📈' },
+      { id: 'largeStraight', name: '라지 스트레이트',  desc: '연속 숫자 5개 시 30점',      section: 'lower', icon: '🚀' },
+      { id: 'yacht',         name: '요트 (Yacht)',     desc: '5개 모두 같은 눈 시 50점',   section: 'lower', icon: '👑' }
+    ];
+
+    const UPPER_IDS = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+    const BONUS_THRESHOLD = 63;
+    const BONUS_POINTS = 35;
+
+    /**
+     * ============================================================================
+     * 2. Web Audio API 효과음 합성기 (외부 파일 없이 깔끔한 테이블탑 사운드)
+     * ============================================================================
+     */
+    class SoundEffects {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+
+      playRoll(offsets = [0.05, 0.14, 0.23, 0.32, 0.41]) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // 주사위 컵 흔드는 초기 소리
+        const cupOsc = this.ctx.createOscillator();
+        const cupGain = this.ctx.createGain();
+        cupOsc.type = 'triangle';
+        cupOsc.frequency.setValueAtTime(160, now);
+        cupOsc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+        cupGain.gain.setValueAtTime(0.1, now);
+        cupGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        cupOsc.connect(cupGain);
+        cupGain.connect(this.ctx.destination);
+        cupOsc.start(now);
+        cupOsc.stop(now + 0.1);
+
+        // 각 주사위가 바닥에 닿는 시차별 타격음 + 2차 바운스음
+        offsets.forEach((delay, idx) => {
+          [0, 0.16].forEach((bounceOffset, bIdx) => {
+            const t = now + delay + bounceOffset;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            const baseFreq = (bIdx === 0 ? 270 : 340) + idx * 25;
+            osc.frequency.setValueAtTime(baseFreq, t);
+            osc.frequency.exponentialRampToValueAtTime(85, t + 0.06);
+
+            const vol = bIdx === 0 ? 0.15 : 0.06;
+            gain.gain.setValueAtTime(vol, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.07);
+          });
+        });
+      }
+
+      playKeep(isKeeping) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isKeeping ? 520 : 420, now);
+        osc.frequency.exponentialRampToValueAtTime(isKeeping ? 780 : 310, now + 0.08);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      }
+
+      playScoreRecord() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.13, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.19);
+        });
+      }
+
+      playFanfare() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.16, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.36);
+        });
+      }
+    }
+
+    const sfx = new SoundEffects();
+
+    /**
+     * ============================================================================
+     * 3. 게임 상태(State) 및 DOM 요소 참조
+     * ============================================================================
+     */
+    const state = {
+      mode: '2p', // '2p' | 'cpu' | '1p'
+      currentPlayer: 0, // 0: P1, 1: P2/CPU
+      round: 1,
+      rollsLeft: 3,
+      isRolling: false,
+      isCpuThinking: false,
+      gameOver: false,
+      lastMovedDieId: null,
+      lastScoredCell: null,
+      dice: [
+        { id: 0, value: 0, kept: false, keepSlot: -1, tiltZ: 0 },
+        { id: 1, value: 0, kept: false, keepSlot: -1, tiltZ: 0 },
+        { id: 2, value: 0, kept: false, keepSlot: -1, tiltZ: 0 },
+        { id: 3, value: 0, kept: false, keepSlot: -1, tiltZ: 0 },
+        { id: 4, value: 0, kept: false, keepSlot: -1, tiltZ: 0 }
+      ],
+      players: [
+        { name: '플레이어 1', color: '#d94136', scores: {} },
+        { name: '플레이어 2', color: '#2563eb', scores: {} }
+      ]
+    };
+
+    const dom = {
+      currentModeLabel: document.getElementById('currentModeLabel'),
+      turnIndicatorBadge: document.getElementById('turnIndicatorBadge'),
+      turnPlayerName: document.getElementById('turnPlayerName'),
+      turnGuideText: document.getElementById('turnGuideText'),
+      roundCurrent: document.getElementById('roundCurrent'),
+      keepSlotsContainer: document.getElementById('keepSlotsContainer'),
+      activeDiceContainer: document.getElementById('activeDiceContainer'),
+      arenaPlaceholder: document.getElementById('arenaPlaceholder'),
+      diceCupIcon: document.getElementById('diceCupIcon'),
+      calloutContainer: document.getElementById('calloutContainer'),
+      rollsLeftDots: document.getElementById('rollsLeftDots'),
+      rollsLeftText: document.getElementById('rollsLeftText'),
+      btnRollDice: document.getElementById('btnRollDice'),
+      p1ColHeader: document.getElementById('p1ColHeader'),
+      p2ColHeader: document.getElementById('p2ColHeader'),
+      p1HeaderName: document.getElementById('p1HeaderName'),
+      p2HeaderName: document.getElementById('p2HeaderName'),
+      scorecardBody: document.getElementById('scorecardBody'),
+      // 버튼 및 모달
+      btnModeModal: document.getElementById('btnModeModal'),
+      btnEditNames: document.getElementById('btnEditNames'),
+      btnSoundToggle: document.getElementById('btnSoundToggle'),
+      btnRules: document.getElementById('btnRules'),
+      modeModal: document.getElementById('modeModal'),
+      btnCloseModeModal: document.getElementById('btnCloseModeModal'),
+      nameModal: document.getElementById('nameModal'),
+      inputP1Name: document.getElementById('inputP1Name'),
+      inputP2Name: document.getElementById('inputP2Name'),
+      p2NameInputGroup: document.getElementById('p2NameInputGroup'),
+      btnCancelName: document.getElementById('btnCancelName'),
+      btnSaveName: document.getElementById('btnSaveName'),
+      rulesModal: document.getElementById('rulesModal'),
+      btnCloseRules: document.getElementById('btnCloseRules'),
+      btnCloseRulesTop: document.getElementById('btnCloseRulesTop'),
+      resultModal: document.getElementById('resultModal'),
+      resultTrophy: document.getElementById('resultTrophy'),
+      resultHeadline: document.getElementById('resultHeadline'),
+      resultSubtext: document.getElementById('resultSubtext'),
+      resultScoresBox: document.getElementById('resultScoresBox'),
+      btnPlayAgain: document.getElementById('btnPlayAgain'),
+      btnResultChangeMode: document.getElementById('btnResultChangeMode')
+    };
+
+    /**
+     * ============================================================================
+     * 4. 요트 다이스 공식 족보 점수 계산 엔진
+     * ============================================================================
+     */
+    function calculateCategoryScore(categoryId, diceValues) {
+      if (!diceValues || diceValues.some(v => v < 1 || v > 6)) return 0;
+
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      let sum = 0;
+      for (const v of diceValues) {
+        counts[v]++;
+        sum += v;
+      }
+
+      switch (categoryId) {
+        case 'ones':   return counts[1] * 1;
+        case 'twos':   return counts[2] * 2;
+        case 'threes': return counts[3] * 3;
+        case 'fours':  return counts[4] * 4;
+        case 'fives':  return counts[5] * 5;
+        case 'sixes':  return counts[6] * 6;
+        case 'choice': return sum;
+
+        case 'fourKind':
+          return counts.some(c => c >= 4) ? sum : 0;
+
+        case 'fullHouse': {
+          const hasThree = counts.some(c => c === 3);
+          const hasTwo = counts.some(c => c === 2);
+          const hasFive = counts.some(c => c === 5); // 야추(5동일)도 풀하우스 인정 규칙 지원
+          return (hasThree && hasTwo) || hasFive ? 25 : 0;
+        }
+
+        case 'smallStraight': {
+          const mask = diceValues.reduce((acc, v) => acc | (1 << v), 0);
+          const patterns = [0b0011110, 0b0111100, 0b1111000]; // 1234, 2345, 3456
+          return patterns.some(p => (mask & p) === p) ? 15 : 0;
+        }
+
+        case 'largeStraight': {
+          const mask = diceValues.reduce((acc, v) => acc | (1 << v), 0);
+          return (mask === 0b0111110 || mask === 0b1111100) ? 30 : 0; // 12345 or 23456
+        }
+
+        case 'yacht':
+          return counts.some(c => c === 5) ? 50 : 0;
+
+        default:
+          return 0;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. WebGL 둥근 모서리 3D 주사위 렌더러 (Rounded Box + 고해상도 주사위 눈 텍스처)
+     * ============================================================================
+     */
+    const PIP_COORDS = {
+      1: [[0.5, 0.5]],
+      2: [[0.73, 0.27], [0.27, 0.73]],
+      3: [[0.73, 0.27], [0.5, 0.5], [0.27, 0.73]],
+      4: [[0.27, 0.27], [0.73, 0.27], [0.27, 0.73], [0.73, 0.73]],
+      5: [[0.27, 0.27], [0.73, 0.27], [0.5, 0.5], [0.27, 0.73], [0.73, 0.73]],
+      6: [[0.27, 0.24], [0.73, 0.24], [0.27, 0.5], [0.73, 0.5], [0.27, 0.76], [0.73, 0.76]]
+    };
+
+    // 각 주사위 눈(1~6)이 정면(+Z 카메라 방향)을 향하도록 하는 오일러 회전각(라디안)
+    // BoxGeometry 면 순서: 0:+X(3), 1:-X(4), 2:+Y(5), 3:-Y(2), 4:+Z(1), 5:-Z(6)
+    const FACE_TARGET_RADIANS = {
+      1: { x: 0,            y: 0 },
+      6: { x: 0,            y: Math.PI },
+      3: { x: 0,            y: -Math.PI / 2 },
+      4: { x: 0,            y: Math.PI / 2 },
+      5: { x: Math.PI / 2,  y: 0 },
+      2: { x: -Math.PI / 2, y: 0 }
+    };
+
+    // 꼭짓점과 모서리가 매끄럽게 깎인(둥근) 정육면체 지오메트리 생성
+    function createRoundedDiceGeometry(size = 1.48, radius = 0.28, smoothness = 6) {
+      const geo = new THREE.BoxGeometry(size, size, size, smoothness * 2, smoothness * 2, smoothness * 2);
+      const pos = geo.attributes.position;
+      const v = new THREE.Vector3();
+      const innerHalf = size / 2 - radius;
+
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        const clamped = new THREE.Vector3(
+          Math.max(-innerHalf, Math.min(innerHalf, v.x)),
+          Math.max(-innerHalf, Math.min(innerHalf, v.y)),
+          Math.max(-innerHalf, Math.min(innerHalf, v.z))
+        );
+        const delta = v.clone().sub(clamped);
+        if (delta.lengthSq() > 0) {
+          delta.normalize().multiplyScalar(radius);
+          v.copy(clamped).add(delta);
+          pos.setXYZ(i, v.x, v.y, v.z);
+        }
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // 상아빛 아크릴 질감 + 음각 주사위 눈 CanvasTexture 생성
+    function createDiceFaceTexture(faceNum) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // 상아빛 그라데이션 배경
+      const bgGrad = ctx.createRadialGradient(105, 95, 16, 128, 128, 185);
+      bgGrad.addColorStop(0, '#fcfaf4');
+      bgGrad.addColorStop(0.65, '#f2ede1');
+      bgGrad.addColorStop(1, '#e1d8c7');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // 미세한 테두리 베벨 음영
+      ctx.strokeStyle = 'rgba(176, 162, 138, 0.35)';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 246, 246);
+
+      const pips = PIP_COORDS[faceNum] || [];
+      const baseRadius = faceNum === 1 ? 30 : 21;
+
+      pips.forEach(([nx, ny]) => {
+        const cx = nx * 256;
+        const cy = ny * 256;
+
+        // 음각 하이라이트(하단)
+        ctx.beginPath();
+        ctx.arc(cx, cy + 2.5, baseRadius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.fill();
+
+        // 눈 색상 (1번 왕눈 빨강, 4번 빨강 포인트, 나머지 짙은 먹색)
+        const pipGrad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, baseRadius);
+        if (faceNum === 1) {
+          pipGrad.addColorStop(0, '#ef4444');
+          pipGrad.addColorStop(1, '#991b1b');
+        } else if (faceNum === 4) {
+          pipGrad.addColorStop(0, '#dc2626');
+          pipGrad.addColorStop(1, '#881337');
+        } else {
+          pipGrad.addColorStop(0, '#38322c');
+          pipGrad.addColorStop(1, '#14110e');
+        }
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
+        ctx.fillStyle = pipGrad;
+        ctx.fill();
+
+        // 상단 안쪽 그림자 (오목하게 패인 느낌)
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseRadius - 1, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // 공용 지오메트리 및 6면 재질 캐싱 (성능 및 일관된 곡률 보장)
+    let sharedDiceGeo = null;
+    let sharedDiceMaterials = null;
+    const staticDiceImageCache = {}; // 눈(1~6)별 정적 3D 렌더링 스냅샷 캐시
+    const dieRendererPool = [];      // WebGL 컨텍스트 5개 재사용 풀 (메모리 누수 방지)
+
+    function getSharedDiceAssets() {
+      if (!sharedDiceGeo) {
+        sharedDiceGeo = createRoundedDiceGeometry(1.48, 0.28, 5);
+        // BoxGeometry 면 순서: +X(3), -X(4), +Y(5), -Y(2), +Z(1), -Z(6)
+        const faceOrder = [3, 4, 5, 2, 1, 6];
+        sharedDiceMaterials = faceOrder.map(num => new THREE.MeshStandardMaterial({
+          map: createDiceFaceTexture(num),
+          roughness: 0.28,
+          metalness: 0.04
+        }));
+      }
+      return { geo: sharedDiceGeo, materials: sharedDiceMaterials };
+    }
+
+    // 재사용 가능한 WebGL 주사위 렌더러 인스턴스(최대 5개) 반환
+    function getPooledDiceRenderer(dieId) {
+      if (!dieRendererPool[dieId]) {
+        const { geo, materials } = getSharedDiceAssets();
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+        camera.position.set(0, 0, 4.25);
+
+        const renderer = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(88, 88, false);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+        scene.add(ambientLight);
+
+        const keyLight = new THREE.DirectionalLight(0xfffdf8, 0.72);
+        keyLight.position.set(2.5, 3.8, 4.5);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0xfef3c7, 0.28);
+        rimLight.position.set(-3, -2.5, 2);
+        scene.add(rimLight);
+
+        const mesh = new THREE.Mesh(geo, materials);
+        scene.add(mesh);
+
+        dieRendererPool[dieId] = { scene, camera, renderer, mesh, rafId: null };
+      }
+      return dieRendererPool[dieId];
+    }
+
+    // 정지 상태의 3D 주사위 눈(1~6) 이미지를 1회만 렌더링하여 캐싱
+    function getStaticDiceImageUrl(faceValue) {
+      if (staticDiceImageCache[faceValue]) {
+        return staticDiceImageCache[faceValue];
+      }
+      const instance = getPooledDiceRenderer(0);
+      if (instance.rafId) {
+        cancelAnimationFrame(instance.rafId);
+        instance.rafId = null;
+      }
+      const targetRad = FACE_TARGET_RADIANS[faceValue] || { x: 0, y: 0 };
+      instance.mesh.rotation.set(targetRad.x, targetRad.y, 0);
+      instance.renderer.render(instance.scene, instance.camera);
+
+      const dataUrl = instance.renderer.domElement.toDataURL('image/png');
+      staticDiceImageCache[faceValue] = dataUrl;
+      return dataUrl;
+    }
+
+    function createDieElement(die, rollParams = null) {
+      const stage = document.createElement('div');
+      const isJustMoved = state.lastMovedDieId === die.id && !rollParams;
+      const isInteractionLocked = state.isRolling || state.isCpuThinking || state.gameOver;
+      stage.className = `die-stage ${die.kept ? 'kept' : ''} ${rollParams ? 'is-rolling' : ''} ${isJustMoved ? 'just-moved' : ''} ${isInteractionLocked ? 'disabled' : ''}`;
+      stage.dataset.dieId = die.id;
+
+      // 바닥 그림자
+      const shadow = document.createElement('div');
+      shadow.className = 'die-shadow';
+      stage.appendChild(shadow);
+
+      // 주사위 비주얼 래퍼
+      const canvasWrap = document.createElement('div');
+      canvasWrap.className = 'die-canvas-wrap';
+      stage.appendChild(canvasWrap);
+
+      const targetRad = FACE_TARGET_RADIANS[die.value] || { x: 0, y: 0 };
+
+      if (rollParams) {
+        // 굴리는 동안에만 풀링된 WebGL 컨텍스트로 3D 회전 렌더링
+        const instance = getPooledDiceRenderer(die.id);
+        if (instance.rafId) {
+          cancelAnimationFrame(instance.rafId);
+          instance.rafId = null;
+        }
+        canvasWrap.appendChild(instance.renderer.domElement);
+
+        // 던지기 궤적 및 시차 설정
+        stage.style.setProperty('--start-x', `${rollParams.startX}px`);
+        stage.style.setProperty('--start-y', `${rollParams.startY}px`);
+        stage.style.setProperty('--roll-dur', `${rollParams.duration}ms`);
+        stage.style.setProperty('--tilt-z', `${die.tiltZ}deg`);
+
+        const startX = targetRad.x + (rollParams.extraSpinX * Math.PI) / 180;
+        const startY = targetRad.y + (rollParams.extraSpinY * Math.PI) / 180;
+        const startZ = (rollParams.extraSpinZ * Math.PI) / 180;
+        const startTime = performance.now();
+        const dur = rollParams.duration;
+
+        const animateRoll = (now) => {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / dur);
+          // 자연스럽게 감속하며 안착하는 easeOutQuint 곡선
+          const ease = 1 - Math.pow(1 - t, 5);
+
+          instance.mesh.rotation.x = startX + (targetRad.x - startX) * ease;
+          instance.mesh.rotation.y = startY + (targetRad.y - startY) * ease;
+          instance.mesh.rotation.z = startZ * (1 - ease);
+
+          instance.renderer.render(instance.scene, instance.camera);
+
+          if (t < 1) {
+            instance.rafId = requestAnimationFrame(animateRoll);
+          } else {
+            instance.mesh.rotation.set(targetRad.x, targetRad.y, 0);
+            instance.renderer.render(instance.scene, instance.camera);
+            instance.rafId = null;
+          }
+        };
+
+        instance.mesh.rotation.set(startX, startY, startZ);
+        instance.renderer.render(instance.scene, instance.camera);
+        instance.rafId = requestAnimationFrame(animateRoll);
+      } else {
+        // 정지 상태: WebGL 루프를 돌리지 않고 캐싱된 고화질 3D 스냅샷 이미지로 즉시 표시
+        const tilt = die.kept ? 0 : die.tiltZ;
+        stage.style.setProperty('--tilt-z', `${tilt}deg`);
+        stage.style.transform = `rotateZ(${tilt}deg)`;
+
+        const img = document.createElement('img');
+        img.src = getStaticDiceImageUrl(die.value);
+        img.alt = `주사위 ${die.value}`;
+        canvasWrap.appendChild(img);
+      }
+
+      // 클릭/터치 시 킵 토글
+      stage.addEventListener('click', () => handleToggleKeep(die.id));
+      return stage;
+    }
+
+    /**
+     * ============================================================================
+     * 6. 핵심 게임 로직
+     * ============================================================================
+     */
+    function initNewGame(newMode = state.mode) {
+      state.mode = newMode;
+      state.currentPlayer = 0;
+      state.round = 1;
+      state.gameOver = false;
+      state.isRolling = false;
+      state.isCpuThinking = false;
+      state.lastScoredCell = null;
+
+      // 플레이어 초기화
+      state.players[0].scores = {};
+      state.players[1].scores = {};
+
+      if (newMode === 'cpu') {
+        state.players[1].name = 'CPU (AI)';
+        dom.currentModeLabel.textContent = '🤖 VS CPU';
+      } else if (newMode === '1p') {
+        state.players[1].name = '-';
+        dom.currentModeLabel.textContent = '🎯 1인 연습';
+      } else {
+        if (state.players[1].name === 'CPU (AI)' || state.players[1].name === '-') {
+          state.players[1].name = '플레이어 2';
+        }
+        dom.currentModeLabel.textContent = '👥 2인 대전';
+      }
+
+      resetTurnDice();
+      renderAll();
+    }
+
+    function resetTurnDice() {
+      state.rollsLeft = 3;
+      state.lastMovedDieId = null;
+      state.dice.forEach(d => {
+        d.value = 0;
+        d.kept = false;
+        d.keepSlot = -1;
+        d.tiltZ = 0;
+      });
+    }
+
+    // 다이스 컵 흔들림 시각 효과 트리거
+    function triggerCupShake() {
+      if (!dom.diceCupIcon) return;
+      dom.diceCupIcon.classList.remove('cup-shaking');
+      void dom.diceCupIcon.offsetWidth; // 리플로우 강제
+      dom.diceCupIcon.classList.add('cup-shaking');
+    }
+
+    // 주사위 굴리기 실행 (3D 물리 시차 착지 포함)
+    function rollDice() {
+      if (state.isRolling || state.isCpuThinking || state.gameOver || state.rollsLeft <= 0) return;
+
+      // 킵되지 않은 주사위가 하나도 없으면 굴릴 필요 없음
+      const unkeptDice = state.dice.filter(d => !d.kept);
+      if (unkeptDice.length === 0) {
+        showCallout('모든 주사위가 KEEP 상태입니다!', 'bg-amber-600');
+        return;
+      }
+
+      state.isRolling = true;
+      state.lastMovedDieId = null;
+      state.rollsLeft--;
+      triggerCupShake();
+
+      // 주사위별 개별 궤적, 다축 회전수, 착지 시간(1150ms ~ 1520ms) 계산
+      const rollConfigs = {};
+      const soundOffsets = [];
+      let maxDuration = 1200;
+
+      unkeptDice.forEach((d, idx) => {
+        d.value = Math.floor(Math.random() * 6) + 1;
+        // 매트 위에 착지했을 때 자연스러운 미세 기울기 (-7deg ~ +7deg)
+        d.tiltZ = Math.round((Math.random() * 14 - 7) * 10) / 10;
+
+        const duration = 1150 + idx * 85 + Math.floor(Math.random() * 60);
+        if (duration > maxDuration) maxDuration = duration;
+
+        // 착지 바운스 시점에 맞춰 개별 타격음 오프셋 예약
+        soundOffsets.push(Math.max(0.08, (duration * 0.56) / 1000));
+
+        // 1080도(3바퀴) 또는 1440도(4바퀴) 랜덤 방향 회전
+        const dirX = Math.random() > 0.5 ? 1 : -1;
+        const dirY = Math.random() > 0.5 ? 1 : -1;
+        const turnsX = (Math.floor(Math.random() * 2) + 3) * 360 * dirX;
+        const turnsY = (Math.floor(Math.random() * 2) + 3) * 360 * dirY;
+        const turnsZ = (Math.floor(Math.random() * 2) + 1) * 180 * (Math.random() > 0.5 ? 1 : -1);
+
+        rollConfigs[d.id] = {
+          startX: -95 - idx * 14 + (Math.random() * 24 - 12),
+          startY: 36 + (Math.random() * 34 - 17),
+          duration,
+          extraSpinX: turnsX,
+          extraSpinY: turnsY,
+          extraSpinZ: turnsZ
+        };
+      });
+
+      sfx.playRoll(soundOffsets);
+      renderDiceArea(rollConfigs);
+      renderControls();
+      renderScorecard(); // 굴리는 중에는 점수칸 클릭 비활성화 반영
+
+      setTimeout(() => {
+        state.isRolling = false;
+        checkSpecialHandCallout();
+        renderAll();
+      }, maxDuration + 60);
+    }
+
+    // 주사위 킵(Keep) 토글
+    function handleToggleKeep(dieId) {
+      if (state.isRolling || state.isCpuThinking || state.gameOver) return;
+      // 아직 한 번도 굴리지 않았으면(rollsLeft === 3) 킵 불가
+      if (state.rollsLeft === 3 || state.rollsLeft === 0) return;
+
+      const die = state.dice.find(d => d.id === dieId);
+      if (!die || die.value === 0) return;
+
+      if (!die.kept) {
+        // 빈 킵 슬롯 중 가장 앞 번호 찾기
+        const usedSlots = new Set(state.dice.filter(d => d.kept).map(d => d.keepSlot));
+        let freeSlot = 0;
+        while (usedSlots.has(freeSlot) && freeSlot < 5) freeSlot++;
+        die.kept = true;
+        die.keepSlot = freeSlot;
+        sfx.playKeep(true);
+      } else {
+        die.kept = false;
+        die.keepSlot = -1;
+        die.tiltZ = Math.round((Math.random() * 12 - 6) * 10) / 10;
+        sfx.playKeep(false);
+      }
+
+      state.lastMovedDieId = die.id;
+      renderDiceArea(null);
+      renderControls();
+    }
+
+    // 특수 족보가 나왔을 때 테이블 중앙에 알림 배너 표시
+    function checkSpecialHandCallout() {
+      const vals = state.dice.map(d => d.value);
+      if (calculateCategoryScore('yacht', vals) > 0) {
+        sfx.playFanfare();
+        showCallout('👑 YACHT! (요트 달성!)', 'bg-red-600');
+      } else if (calculateCategoryScore('largeStraight', vals) > 0) {
+        showCallout('🚀 LARGE STRAIGHT!', 'bg-indigo-600');
+      } else if (calculateCategoryScore('fullHouse', vals) > 0) {
+        showCallout('🏠 FULL HOUSE!', 'bg-emerald-600');
+      } else if (calculateCategoryScore('smallStraight', vals) > 0) {
+        showCallout('📈 SMALL STRAIGHT!', 'bg-sky-600');
+      } else if (calculateCategoryScore('fourKind', vals) > 0) {
+        showCallout('🎲 4 OF A KIND!', 'bg-amber-600');
+      }
+    }
+
+    function showCallout(text, bgClass) {
+      dom.calloutContainer.innerHTML = `
+        <div class="callout-banner ${bgClass} text-white font-black text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-xl border border-white/40 whitespace-nowrap">
+          ${text}
+        </div>
+      `;
+    }
+
+    // 점수 확정 및 턴 종료
+    function selectCategoryScore(categoryId) {
+      if (state.isRolling || state.isCpuThinking || state.gameOver) return;
+      // 첫 굴림을 하지 않은 상태에서는 점수 기록 불가
+      if (state.rollsLeft === 3) return;
+
+      const player = state.players[state.currentPlayer];
+      if (player.scores[categoryId] !== undefined) return; // 이미 기록된 칸
+
+      const vals = state.dice.map(d => d.value);
+      const earned = calculateCategoryScore(categoryId, vals);
+      player.scores[categoryId] = earned;
+      state.lastScoredCell = { playerIdx: state.currentPlayer, categoryId };
+
+      if (categoryId === 'yacht' && earned === 50) {
+        sfx.playFanfare();
+      } else {
+        sfx.playScoreRecord();
+      }
+
+      // 다음 턴으로 전환
+      advanceTurn();
+    }
+
+    function advanceTurn() {
+      if (state.mode === '1p') {
+        if (state.round >= 12) {
+          finishGame();
+          return;
+        }
+        state.round++;
+        resetTurnDice();
+        renderAll();
+      } else {
+        // 2인 대전 또는 VS CPU
+        if (state.currentPlayer === 0) {
+          state.currentPlayer = 1;
+          resetTurnDice();
+          renderAll();
+
+          if (state.mode === 'cpu') {
+            runCpuTurn();
+          }
+        } else {
+          if (state.round >= 12) {
+            finishGame();
+            return;
+          }
+          state.round++;
+          state.currentPlayer = 0;
+          resetTurnDice();
+          renderAll();
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 7. AI (CPU) 플레이 로직 (자연스러운 딜레이와 전략적 킵/선택)
+     * ============================================================================
+     */
+    function runCpuTurn() {
+      state.isCpuThinking = true;
+      renderAll();
+
+      const cpuScores = state.players[1].scores;
+
+      const stepRoll = (rollAttempt) => {
+        if (state.gameOver) return;
+
+        // 주사위 굴리기
+        const unkept = state.dice.filter(d => !d.kept);
+        let maxDuration = 1200;
+
+        if (unkept.length > 0 && state.rollsLeft > 0) {
+          state.isRolling = true;
+          state.rollsLeft--;
+          state.lastMovedDieId = null;
+          triggerCupShake();
+
+          const rollConfigs = {};
+          const soundOffsets = [];
+
+          unkept.forEach((d, idx) => {
+            d.value = Math.floor(Math.random() * 6) + 1;
+            d.tiltZ = Math.round((Math.random() * 14 - 7) * 10) / 10;
+            const duration = 1150 + idx * 85;
+            if (duration > maxDuration) maxDuration = duration;
+            soundOffsets.push((duration * 0.56) / 1000);
+
+            rollConfigs[d.id] = {
+              startX: -90 - idx * 12,
+              startY: 32 + (Math.random() * 28 - 14),
+              duration,
+              extraSpinX: 1080 * (Math.random() > 0.5 ? 1 : -1),
+              extraSpinY: 1080 * (Math.random() > 0.5 ? 1 : -1),
+              extraSpinZ: 180
+            };
+          });
+
+          sfx.playRoll(soundOffsets);
+          renderDiceArea(rollConfigs);
+          renderControls();
+        }
+
+        setTimeout(() => {
+          state.isRolling = false;
+          const vals = state.dice.map(d => d.value);
+          // 즉시 요트나 라지 스트레이트가 완성됐으면 멈추고 기록
+          const isYacht = calculateCategoryScore('yacht', vals) === 50 && cpuScores['yacht'] === undefined;
+          const isLarge = calculateCategoryScore('largeStraight', vals) === 30 && cpuScores['largeStraight'] === undefined;
+
+          if (rollAttempt >= 3 || isYacht || isLarge) {
+            // 최적의 카테고리 선택
+            const bestCat = chooseBestCategoryForCpu(vals, cpuScores);
+            state.isCpuThinking = false;
+            selectCategoryScore(bestCat);
+            return;
+          }
+
+          // 다음 굴림을 위해 유리한 주사위 킵 결정
+          decideCpuKeeps(vals, cpuScores);
+          renderDiceArea(null);
+
+          setTimeout(() => stepRoll(rollAttempt + 1), 650);
+        }, maxDuration + 180);
+      };
+
+      setTimeout(() => stepRoll(1), 500);
+    }
+
+    function decideCpuKeeps(vals, cpuScores) {
+      // 모든 주사위 킵 초기화 후 재평가
+      state.dice.forEach(d => { d.kept = false; d.keepSlot = -1; });
+
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      vals.forEach(v => counts[v]++);
+
+      // 1) 가장 많이 나온 눈 찾기
+      let maxCount = 0;
+      let targetFace = 6;
+      for (let face = 6; face >= 1; face--) {
+        if (counts[face] > maxCount) {
+          maxCount = counts[face];
+          targetFace = face;
+        }
+      }
+
+      // 2) 스트레이트 가능성 체크 (연속 숫자 3~4개 보유 시)
+      const uniqueSorted = [...new Set(vals)].sort((a, b) => a - b);
+      if (maxCount <= 2 && uniqueSorted.length >= 4 && (cpuScores['largeStraight'] === undefined || cpuScores['smallStraight'] === undefined)) {
+        const keptFaces = new Set();
+        let slot = 0;
+        state.dice.forEach(d => {
+          if (!keptFaces.has(d.value)) {
+            keptFaces.add(d.value);
+            d.kept = true;
+            d.keepSlot = slot++;
+          }
+        });
+        return;
+      }
+
+      // 3) 같은 눈 2개 이상이면 해당 눈들 킵
+      if (maxCount >= 2) {
+        let slot = 0;
+        state.dice.forEach(d => {
+          if (d.value === targetFace) {
+            d.kept = true;
+            d.keepSlot = slot++;
+          }
+        });
+      } else {
+        // 높은 눈(5, 6)만 킵
+        let slot = 0;
+        state.dice.forEach(d => {
+          if (d.value >= 5) {
+            d.kept = true;
+            d.keepSlot = slot++;
+          }
+        });
+      }
+    }
+
+    function chooseBestCategoryForCpu(vals, cpuScores) {
+      const available = CATEGORIES.filter(c => cpuScores[c.id] === undefined);
+      let bestCat = available[0].id;
+      let bestWeightedScore = -999;
+
+      available.forEach(cat => {
+        const raw = calculateCategoryScore(cat.id, vals);
+        let weight = raw;
+
+        // 상단 보너스 가중치 부여
+        if (UPPER_IDS.includes(cat.id)) {
+          const faceNum = UPPER_IDS.indexOf(cat.id) + 1;
+          if (raw >= faceNum * 3) weight += 12;
+        }
+        // 초이스는 점수가 높을 때만 아껴 쓰기
+        if (cat.id === 'choice' && raw < 20) weight -= 10;
+        // 0점 처리할 때는 요트나 에이스 등 가치 낮은 순으로 버리기
+        if (raw === 0) {
+          if (cat.id === 'yacht') weight = -5;
+          else if (cat.id === 'ones') weight = -6;
+          else if (cat.id === 'largeStraight') weight = -8;
+          else weight = -15;
+        }
+
+        if (weight > bestWeightedScore) {
+          bestWeightedScore = weight;
+          bestCat = cat.id;
+        }
+      });
+
+      return bestCat;
+    }
+
+    /**
+     * ============================================================================
+     * 8. 점수 집계 및 게임 종료
+     * ============================================================================
+     */
+    function getPlayerSummary(playerIdx) {
+      const scores = state.players[playerIdx].scores;
+      let upperSum = 0;
+      UPPER_IDS.forEach(id => {
+        if (typeof scores[id] === 'number') upperSum += scores[id];
+      });
+
+      const bonus = upperSum >= BONUS_THRESHOLD ? BONUS_POINTS : 0;
+
+      let lowerSum = 0;
+      CATEGORIES.filter(c => c.section === 'lower').forEach(c => {
+        if (typeof scores[c.id] === 'number') lowerSum += scores[c.id];
+      });
+
+      return {
+        upperSum,
+        bonus,
+        lowerSum,
+        total: upperSum + bonus + lowerSum
+      };
+    }
+
+    function finishGame() {
+      state.gameOver = true;
+      renderAll();
+      sfx.playFanfare();
+
+      const p1Sum = getPlayerSummary(0);
+      const p2Sum = getPlayerSummary(1);
+
+      if (state.mode === '1p') {
+        dom.resultTrophy.textContent = '🎉';
+        dom.resultHeadline.textContent = `${state.players[0].name} 기록 달성!`;
+        dom.resultSubtext.textContent = `최종 합계 ${p1Sum.total}점을 획득했습니다.`;
+        dom.resultScoresBox.className = 'grid grid-cols-1 gap-3 mb-6';
+        dom.resultScoresBox.innerHTML = `
+          <div class="p-4 rounded-2xl bg-[#fdeceb] border-2 border-[#d94136]">
+            <div class="text-xs font-bold text-[#d94136]">${state.players[0].name}</div>
+            <div class="font-num font-black text-4xl text-stone-800 mt-1">${p1Sum.total}<span class="text-base ml-1">점</span></div>
+            <div class="text-xs text-stone-500 mt-1">상단 보너스: ${p1Sum.bonus > 0 ? '+35점 달성!' : '미달성'}</div>
+          </div>
+        `;
+      } else {
+        dom.resultScoresBox.className = 'grid grid-cols-2 gap-3 mb-6';
+        let winnerText = '무승부입니다! 🤝';
+        if (p1Sum.total > p2Sum.total) winnerText = `🏆 ${state.players[0].name} 승리!`;
+        else if (p2Sum.total > p1Sum.total) winnerText = `🏆 ${state.players[1].name} 승리!`;
+
+        dom.resultHeadline.textContent = winnerText;
+        dom.resultSubtext.textContent = '12라운드의 모든 점수가 합산되었습니다.';
+
+        dom.resultScoresBox.innerHTML = `
+          <div class="p-4 rounded-2xl bg-[#fdeceb] border-2 ${p1Sum.total >= p2Sum.total ? 'border-[#d94136] ring-2 ring-amber-400' : 'border-stone-200'}">
+            <div class="text-xs font-black text-[#d94136] truncate">${state.players[0].name}</div>
+            <div class="font-num font-black text-3xl sm:text-4xl text-stone-800 mt-1">${p1Sum.total}</div>
+            <div class="text-[11px] text-stone-500 mt-1">보너스 +${p1Sum.bonus}</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#ebf3fe] border-2 ${p2Sum.total >= p1Sum.total ? 'border-[#2563eb] ring-2 ring-amber-400' : 'border-stone-200'}">
+            <div class="text-xs font-black text-[#2563eb] truncate">${state.players[1].name}</div>
+            <div class="font-num font-black text-3xl sm:text-4xl text-stone-800 mt-1">${p2Sum.total}</div>
+            <div class="text-[11px] text-stone-500 mt-1">보너스 +${p2Sum.bonus}</div>
+          </div>
+        `;
+      }
+
+      dom.resultModal.classList.remove('hidden');
+      dom.resultModal.classList.add('flex');
+    }
+
+    /**
+     * ============================================================================
+     * 9. UI 렌더링
+     * ============================================================================
+     */
+    function renderAll() {
+      renderTurnHeader();
+      renderDiceArea(null);
+      renderControls();
+      renderScorecard();
+    }
+
+    function renderTurnHeader() {
+      const pIdx = state.currentPlayer;
+      const pObj = state.players[pIdx];
+
+      dom.roundCurrent.textContent = state.round;
+      dom.turnPlayerName.textContent = pObj.name;
+      dom.turnIndicatorBadge.textContent = pIdx === 0 ? 'P1' : (state.mode === 'cpu' ? 'AI' : 'P2');
+      dom.turnIndicatorBadge.style.backgroundColor = pObj.color;
+
+      if (state.isCpuThinking) {
+        dom.turnGuideText.textContent = 'CPU가 주사위를 고민하며 굴리는 중...';
+      } else if (state.rollsLeft === 3) {
+        dom.turnGuideText.textContent = '주사위를 굴려 턴을 시작하세요!';
+      } else if (state.rollsLeft > 0) {
+        dom.turnGuideText.textContent = '주사위를 킵하고 다시 굴리거나, 점수표를 선택하세요.';
+      } else {
+        dom.turnGuideText.textContent = '남은 기회가 없습니다. 점수표에서 칸을 선택하세요!';
+      }
+
+      // 점수표 상단 헤더 활성 강조
+      dom.p1HeaderName.textContent = state.players[0].name;
+      dom.p2HeaderName.textContent = state.mode === '1p' ? '—' : state.players[1].name;
+
+      if (pIdx === 0) {
+        dom.p1ColHeader.className = 'col-span-3 text-center py-1 px-1 rounded-lg transition-all bg-[#fdeceb] border-2 border-[#d94136] shadow-xs';
+        dom.p2ColHeader.className = 'col-span-3 text-center py-1 px-1 rounded-lg transition-all ml-1 opacity-55 border border-transparent';
+      } else {
+        dom.p1ColHeader.className = 'col-span-3 text-center py-1 px-1 rounded-lg transition-all opacity-55 border border-transparent';
+        dom.p2ColHeader.className = 'col-span-3 text-center py-1 px-1 rounded-lg transition-all ml-1 bg-[#ebf3fe] border-2 border-[#2563eb] shadow-xs';
+      }
+    }
+    function renderDiceArea(rollConfigs) {
+      // 킵 슬롯 초기화
+      const slotEls = dom.keepSlotsContainer.querySelectorAll('.keep-slot');
+      slotEls.forEach(slot => slot.innerHTML = '');
+
+      // 굴림 영역 초기화
+      dom.activeDiceContainer.innerHTML = '';
+
+      const hasStartedRoll = state.rollsLeft < 3;
+      dom.arenaPlaceholder.style.display = hasStartedRoll ? 'none' : 'block';
+
+      if (!hasStartedRoll) return;
+
+      state.dice.forEach(die => {
+        if (die.kept && die.keepSlot >= 0 && die.keepSlot < 5) {
+          const dieEl = createDieElement(die, null);
+          slotEls[die.keepSlot].appendChild(dieEl);
+        } else {
+          const params = rollConfigs ? rollConfigs[die.id] : null;
+          const dieEl = createDieElement(die, params);
+          dom.activeDiceContainer.appendChild(dieEl);
+        }
+      });
+    }
+
+    function renderControls() {
+      const dots = dom.rollsLeftDots.querySelectorAll('span.rounded-full');
+      dots.forEach((dot, idx) => {
+        if (idx < state.rollsLeft) {
+          dot.className = 'w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] border border-white/60 transition-all';
+        } else {
+          dot.className = 'w-4 h-4 rounded-full bg-amber-950/80 border border-amber-400/25 transition-all';
+        }
+      });
+      dom.rollsLeftText.textContent = `${state.rollsLeft}회`;
+
+      const canRoll = !state.isRolling && !state.isCpuThinking && !state.gameOver && state.rollsLeft > 0;
+      dom.btnRollDice.disabled = !canRoll;
+      if (state.rollsLeft === 3) {
+        dom.btnRollDice.innerHTML = `<span>🎲 첫 주사위 굴리기</span>`;
+      } else if (state.rollsLeft > 0) {
+        dom.btnRollDice.innerHTML = `<span>🎲 다시 굴리기 (${state.rollsLeft})</span>`;
+      } else {
+        dom.btnRollDice.innerHTML = `<span>📋 점수표 선택 대기</span>`;
+      }
+    }
+
+    function renderScorecard() {
+      const vals = state.dice.map(d => d.value);
+      const hasRolled = state.rollsLeft < 3;
+      const p1Summary = getPlayerSummary(0);
+      const p2Summary = getPlayerSummary(1);
+
+      let html = '';
+
+      // 1) 상단 섹션 (에이스 ~ 식스)
+      CATEGORIES.filter(c => c.section === 'upper').forEach(cat => {
+        html += buildCategoryRowHtml(cat, vals, hasRolled);
+      });
+
+      // 2) 상단 소계 & 보너스 (+35점) 행
+      html += `
+        <div class="grid grid-cols-12 items-center px-3 sm:px-4 py-2 bg-[#efe7d6] border-y border-[#d4c8b0]">
+          <div class="col-span-6 pr-2">
+            <div class="font-bold text-stone-700 text-xs sm:text-sm flex items-center gap-1">
+              <span>상단 보너스</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-600 text-white font-num">+35</span>
+            </div>
+            <div class="text-[10px] sm:text-[11px] text-stone-500">상단 합계 63점 이상 시 달성</div>
+          </div>
+          <div class="col-span-3 text-center">
+            <div class="font-num font-extrabold text-xs sm:text-sm ${p1Summary.bonus > 0 ? 'text-amber-600' : 'text-stone-600'}">
+              ${p1Summary.bonus > 0 ? '+35 달성!' : `${p1Summary.upperSum} / 63`}
+            </div>
+          </div>
+          <div class="col-span-3 text-center ml-1">
+            <div class="font-num font-extrabold text-xs sm:text-sm ${p2Summary.bonus > 0 ? 'text-amber-600' : 'text-stone-600'}">
+              ${state.mode === '1p' ? '—' : (p2Summary.bonus > 0 ? '+35 달성!' : `${p2Summary.upperSum} / 63`)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 3) 하단 섹션 (초이스 ~ 요트)
+      CATEGORIES.filter(c => c.section === 'lower').forEach(cat => {
+        html += buildCategoryRowHtml(cat, vals, hasRolled);
+      });
+
+      // 4) 최종 총점 행
+      html += `
+        <div class="grid grid-cols-12 items-center px-3 sm:px-4 py-3 bg-[#e6dcc6] border-t-2 border-[#c4b69b]">
+          <div class="col-span-6">
+            <span class="font-black text-stone-800 text-sm sm:text-base">총점 (TOTAL)</span>
+          </div>
+          <div class="col-span-3 text-center">
+            <span class="font-num font-black text-lg sm:text-xl text-[#d94136]">${p1Summary.total}</span>
+          </div>
+          <div class="col-span-3 text-center ml-1">
+            <span class="font-num font-black text-lg sm:text-xl text-[#2563eb]">${state.mode === '1p' ? '—' : p2Summary.total}</span>
+          </div>
+        </div>
+      `;
+
+      dom.scorecardBody.innerHTML = html;
+
+      // 클릭 이벤트 바인딩 (현재 턴 플레이어의 선택 가능한 칸)
+      dom.scorecardBody.querySelectorAll('[data-pick-cat]').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const catId = cell.dataset.pickCat;
+          selectCategoryScore(catId);
+        });
+      });
+    }
+
+    function buildCategoryRowHtml(cat, diceVals, hasRolled) {
+      const p1Val = state.players[0].scores[cat.id];
+      const p2Val = state.players[1].scores[cat.id];
+
+      const p1Cell = renderPlayerScoreCell(0, cat.id, p1Val, diceVals, hasRolled);
+      const p2Cell = state.mode === '1p'
+        ? `<div class="col-span-3 text-center text-stone-300 font-num ml-1">—</div>`
+        : renderPlayerScoreCell(1, cat.id, p2Val, diceVals, hasRolled);
+
+      return `
+        <div class="grid grid-cols-12 items-center px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-amber-50/40 transition-colors">
+          <div class="col-span-6 pr-2 flex items-center gap-2">
+            <span class="text-sm sm:text-base opacity-85">${cat.icon}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-stone-800 truncate">${cat.name}</div>
+              <div class="text-[10px] text-stone-400 truncate hidden sm:block">${cat.desc}</div>
+            </div>
+          </div>
+          ${p1Cell}
+          ${p2Cell}
+        </div>
+      `;
+    }
+
+    function renderPlayerScoreCell(playerIdx, catId, recordedScore, diceVals, hasRolled) {
+      const isCurrentTurn = state.currentPlayer === playerIdx && !state.gameOver;
+      const isLastRecorded = state.lastScoredCell && state.lastScoredCell.playerIdx === playerIdx && state.lastScoredCell.categoryId === catId;
+      const marginLeft = playerIdx === 1 ? 'ml-1' : '';
+
+      // 이미 점수가 기록된 칸
+      if (recordedScore !== undefined) {
+        const textColor = playerIdx === 0 ? 'text-[#d94136]' : 'text-[#2563eb]';
+        const highlightBg = isLastRecorded ? 'bg-amber-200/70 ring-1 ring-amber-400' : 'bg-white/70';
+        return `
+          <div class="col-span-3 ${marginLeft} py-1 rounded-lg text-center ${highlightBg}">
+            <span class="font-num font-black text-sm sm:text-base ${recordedScore === 0 ? 'text-stone-400' : textColor}">
+              ${recordedScore}
+            </span>
+          </div>
+        `;
+      }
+
+      // 현재 턴 플레이어가 주사위를 굴린 후 선택할 수 있는 예상 점수 칸
+      if (isCurrentTurn && hasRolled && !state.isRolling && !state.isCpuThinking) {
+        const preview = calculateCategoryScore(catId, diceVals);
+        const accentBorder = playerIdx === 0 ? 'border-[#d94136]/40 bg-[#fdeceb]/60' : 'border-[#2563eb]/40 bg-[#ebf3fe]/60';
+        const previewColor = preview > 0
+          ? (playerIdx === 0 ? 'text-[#d94136]' : 'text-[#2563eb]')
+          : 'text-stone-400';
+
+        return `
+          <div data-pick-cat="${catId}" class="col-span-3 ${marginLeft} py-1 rounded-lg text-center border border-dashed ${accentBorder} score-cell-available">
+            <span class="font-num font-extrabold text-sm sm:text-base ${previewColor} opacity-80">
+              +${preview}
+            </span>
+          </div>
+        `;
+      }
+
+      // 비활성 빈 칸
+      return `
+        <div class="col-span-3 ${marginLeft} py-1 rounded-lg text-center bg-stone-100/60">
+          <span class="text-stone-300 text-xs">·</span>
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 10. 이벤트 리스너 등록 및 초기화
+     * ============================================================================
+     */
+    dom.btnRollDice.addEventListener('click', rollDice);
+
+    // 사운드 토글
+    dom.btnSoundToggle.addEventListener('click', () => {
+      const on = sfx.toggle();
+      dom.btnSoundToggle.textContent = on ? '🔊' : '🔇';
+    });
+
+    // 모드 모달 열기/닫기
+    dom.btnModeModal.addEventListener('click', () => {
+      if (state.isRolling || state.isCpuThinking) return;
+      dom.modeModal.classList.remove('hidden');
+      dom.modeModal.classList.add('flex');
+    });
+    dom.btnCloseModeModal.addEventListener('click', () => {
+      dom.modeModal.classList.add('hidden');
+      dom.modeModal.classList.remove('flex');
+    });
+    document.querySelectorAll('.mode-select-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const selectedMode = btn.dataset.mode;
+        dom.modeModal.classList.add('hidden');
+        dom.modeModal.classList.remove('flex');
+        dom.resultModal.classList.add('hidden');
+        dom.resultModal.classList.remove('flex');
+        initNewGame(selectedMode);
+      });
+    });
+
+    // 플레이어 이름 수정 모달
+    dom.btnEditNames.addEventListener('click', () => {
+      if (state.isRolling || state.isCpuThinking) return;
+      dom.inputP1Name.value = state.players[0].name;
+      dom.inputP2Name.value = state.players[1].name;
+      dom.p2NameInputGroup.style.display = state.mode === '1p' ? 'none' : 'block';
+      dom.nameModal.classList.remove('hidden');
+      dom.nameModal.classList.add('flex');
+    });
+    dom.btnCancelName.addEventListener('click', () => {
+      dom.nameModal.classList.add('hidden');
+      dom.nameModal.classList.remove('flex');
+    });
+    dom.btnSaveName.addEventListener('click', () => {
+      const n1 = dom.inputP1Name.value.trim();
+      const n2 = dom.inputP2Name.value.trim();
+      if (n1) state.players[0].name = n1;
+      if (n2 && state.mode !== '1p') state.players[1].name = n2;
+      dom.nameModal.classList.add('hidden');
+      dom.nameModal.classList.remove('flex');
+      renderAll();
+    });
+
+    // 규칙 도움말 모달
+    dom.btnRules.addEventListener('click', () => {
+      dom.rulesModal.classList.remove('hidden');
+      dom.rulesModal.classList.add('flex');
+    });
+    [dom.btnCloseRules, dom.btnCloseRulesTop].forEach(el => {
+      el.addEventListener('click', () => {
+        dom.rulesModal.classList.add('hidden');
+        dom.rulesModal.classList.remove('flex');
+      });
+    });
+
+    // 결과 모달 버튼
+    dom.btnPlayAgain.addEventListener('click', () => {
+      dom.resultModal.classList.add('hidden');
+      dom.resultModal.classList.remove('flex');
+      initNewGame(state.mode);
+    });
+    dom.btnResultChangeMode.addEventListener('click', () => {
+      dom.resultModal.classList.add('hidden');
+      dom.resultModal.classList.remove('flex');
+      dom.modeModal.classList.remove('hidden');
+      dom.modeModal.classList.add('flex');
+    });
+
+    // 스페이스바로 주사위 굴리기 단축키 지원
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        rollDice();
+      }
+    });
+
+    // 초기 게임 시작
+    window.onload = () => {
+      initNewGame('2p');
+    };
+  </script>
+</body>
+</html>
