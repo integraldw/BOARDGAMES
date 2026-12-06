@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML 라이브 에디터 & 프리뷰어</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, JetBrains Mono, Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* 에디터 텍스트 영역, 줄 번호, 하이라이트 백드롭의 완벽한 폰트 및 여백 동기화 */
+    .code-font {
+      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      font-size: 14px;
+      line-height: 22px;
+      letter-spacing: 0px;
+      tab-size: 2;
+      -moz-tab-size: 2;
+      font-variant-ligatures: none;
+    }
+
+    .editor-shared-box {
+      padding: 12px;
+      margin: 0;
+      border: 0;
+      white-space: pre;
+      word-wrap: normal;
+      overflow-wrap: normal;
+    }
+
+    /* 스크롤바 커스터마이징 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    /* 줄 번호 및 하이라이트 레이어 스크롤바 숨김 */
+    #line-numbers::-webkit-scrollbar,
+    #highlight-backdrop::-webkit-scrollbar {
+      display: none;
+    }
+    #line-numbers,
+    #highlight-backdrop {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 검색 하이라이트 스타일 */
+    .search-match {
+      background-color: rgba(234, 179, 8, 0.28);
+      border-bottom: 1.5px solid rgba(250, 204, 21, 0.7);
+      border-radius: 2px;
+      color: transparent;
+    }
+    .search-match-active {
+      background-color: rgba(249, 115, 22, 0.55);
+      border: 1px solid #fb923c;
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.5);
+      border-radius: 3px;
+      color: transparent;
+    }
+
+    /* 줄 번호 활성 하이라이트 */
+    .line-num-row {
+      height: 22px;
+      padding-right: 10px;
+      transition: background-color 0.1s, color 0.1s;
+    }
+    .line-num-match {
+      background-color: rgba(234, 179, 8, 0.12);
+      color: #facc15;
+    }
+    .line-num-active {
+      background-color: rgba(249, 115, 22, 0.28);
+      color: #fdba74;
+      font-weight: 700;
+      border-right: 2px solid #f97316;
+    }
+
+    /* 리사이저 및 플로팅 바 드래그 중 iframe 포인터 이벤트 차단 */
+    .resizing iframe,
+    .dragging-bar iframe {
+      pointer-events: none;
+    }
+
+    /* 토스트 애니메이션 */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 편집기 서랍 슬라이드 전환 효과 */
+    .pane-transition {
+      transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="bg-[#0b0d12] text-slate-200 fixed inset-0 w-full h-full flex flex-col select-none overflow-hidden overscroll-none">
+
+  <!-- 전체 화면 드래그 앤 드롭 오버레이 -->
+  <div id="drop-overlay" class="fixed inset-0 z-50 bg-blue-600/20 backdrop-blur-sm border-4 border-dashed border-blue-500 rounded-xl m-3 hidden items-center justify-center pointer-events-none">
+    <div class="bg-slate-900 px-8 py-6 rounded-2xl shadow-2xl border border-slate-700 text-center flex flex-col items-center gap-3">
+      <div class="w-14 h-14 rounded-full bg-blue-500/15 text-blue-400 flex items-center justify-center">
+        <i data-lucide="file-up" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-xl font-bold text-white">HTML 파일을 여기에 놓으세요</h3>
+      <p class="text-sm text-slate-400">.html 또는 .htm 파일을 놓으면 즉시 코드가 열립니다</p>
+    </div>
+  </div>
+
+  <!-- 상단 네비게이션 툴바 -->
+  <header class="h-14 border-b border-slate-800 bg-[#11141d] px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 shadow-md">
+    <!-- 좌측: 편집기 서랍 토글 + 브랜드 로고 & 파일명 입력 -->
+    <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <!-- 편집기 집어넣기 / 꺼내기 메인 버튼 -->
+      <button 
+        onclick="toggleEditorDrawer()" 
+        id="btn-drawer-toggle" 
+        title="편집기 창 집어넣기 / 꺼내기 (Ctrl+B)"
+        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 flex items-center gap-1.5 transition-all shrink-0 shadow-sm"
+      >
+        <i data-lucide="panel-left-close" id="drawer-toggle-icon" class="w-4 h-4 text-amber-400"></i>
+        <span id="drawer-toggle-text" class="hidden sm:inline">편집기 접기</span>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="code-2" class="w-5 h-5"></i>
+        </div>
+        <span class="font-bold text-base tracking-tight hidden md:inline text-white">HTML 스튜디오</span>
+      </div>
+
+      <div class="h-5 w-[1px] bg-slate-800 hidden sm:block"></div>
+
+      <!-- 파일명 입력 및 수정 배지 -->
+      <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 rounded-lg px-2.5 py-1 focus-within:ring-2 focus-within:ring-blue-500/50 transition-all max-w-[140px] sm:max-w-[220px]">
+        <i data-lucide="file-code" class="w-4 h-4 text-blue-400 shrink-0"></i>
+        <input 
+          type="text" 
+          id="filename-input" 
+          value="index.html" 
+          title="클릭하여 다운로드할 파일명 수정"
+          class="bg-transparent text-xs sm:text-sm font-medium text-slate-100 focus:outline-none w-full truncate"
+        />
+        <span id="modified-badge" class="hidden w-2 h-2 rounded-full bg-amber-400 shrink-0" title="수정됨"></span>
+      </div>
+    </div>
+
+    <!-- 중앙: 레이아웃 전환 탭 -->
+    <div class="hidden xl:flex items-center bg-slate-800/90 p-1 rounded-lg border border-slate-700/70">
+      <button onclick="setLayout('editor')" id="btn-layout-editor" class="layout-btn px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-slate-400 hover:text-white">
+        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> 코드만
+      </button>
+      <button onclick="setLayout('split')" id="btn-layout-split" class="layout-btn px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all bg-slate-700 text-white shadow-sm">
+        <i data-lucide="columns" class="w-3.5 h-3.5"></i> 분할 화면
+      </button>
+      <button onclick="setLayout('preview')" id="btn-layout-preview" class="layout-btn px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-slate-400 hover:text-white">
+        <i data-lucide="eye" class="w-3.5 h-3.5"></i> 미리보기만
+      </button>
+    </div>
+
+    <!-- 우측: 주요 액션 버튼들 -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <input type="file" id="file-input" accept=".html,.htm,text/html" class="hidden" />
+      
+      <!-- 샘플 HTML 불러오기 -->
+      <button onclick="loadSampleTemplate()" title="샘플 HTML 템플릿 불러오기" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition-colors">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span class="hidden sm:inline">샘플</span>
+      </button>
+
+      <!-- HTML 파일 열기 -->
+      <button onclick="document.getElementById('file-input').click()" title="PC에서 HTML 파일 열기" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition-colors">
+        <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-400"></i>
+        <span>HTML 열기</span>
+      </button>
+
+      <!-- 전체 화면 미리보기 -->
+      <button onclick="openFullscreenPreview()" title="전체 화면으로 결과물 보기" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 transition-colors">
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">전체 화면 미리보기</span>
+        <span class="md:hidden">전체화면</span>
+      </button>
+
+      <!-- 다운로드 -->
+      <button onclick="downloadHtml()" title="수정된 HTML 파일 다운로드" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-600/25 flex items-center gap-1.5 transition-all active:scale-95">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>다운로드</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 모바일/태블릿용 서브 뷰 전환 바 -->
+  <div class="flex xl:hidden border-b border-slate-800 bg-[#0f121a] px-3 py-1.5 justify-between items-center shrink-0 z-20">
+    <div class="flex items-center bg-slate-800 p-0.5 rounded-lg w-full">
+      <button onclick="setLayout('editor')" id="mobile-btn-editor" class="flex-1 py-1 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 text-slate-400">
+        <i data-lucide="code" class="w-3.5 h-3.5"></i> 코드 편집
+      </button>
+      <button onclick="setLayout('split')" id="mobile-btn-split" class="flex-1 py-1 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 bg-slate-700 text-white shadow-sm">
+        <i data-lucide="columns" class="w-3.5 h-3.5"></i> 분할
+      </button>
+      <button onclick="setLayout('preview')" id="mobile-btn-preview" class="flex-1 py-1 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 text-slate-400">
+        <i data-lucide="eye" class="w-3.5 h-3.5"></i> 미리보기
+      </button>
+    </div>
+  </div>
+
+  <!-- 메인 작업 영역 -->
+  <main id="workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    
+    <!-- 좌측: HTML 코드 에디터 & 검색 패널 (서랍처럼 접고 펼칠 수 있음) -->
+    <section id="editor-pane" class="pane-transition flex flex-col bg-[#0f1117] border-b lg:border-b-0 lg:border-r border-slate-800 w-full lg:w-1/2 h-1/2 lg:h-full min-w-0 min-h-0 overflow-hidden">
+      
+      <!-- 에디터 상단 툴바 -->
+      <div class="h-10 px-3 border-b border-slate-800/90 bg-[#141720] flex items-center justify-between shrink-0 gap-1">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-orange-500"></span> HTML 코드
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1 overflow-x-auto">
+          <!-- 코드 검색 열기/닫기 버튼 -->
+          <button onclick="toggleSearchBar()" id="btn-toggle-search" title="코드 검색 및 바꾸기 (Ctrl+F)" class="px-2.5 py-1 rounded text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 flex items-center gap-1 transition-colors shrink-0">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+            <span>검색</span>
+            <kbd class="hidden sm:inline text-[10px] bg-slate-800/90 text-slate-400 px-1 rounded ml-0.5">Ctrl+F</kbd>
+          </button>
+
+          <!-- 코드 정렬 -->
+          <button onclick="formatCode()" title="HTML 들여쓰기 자동 정렬" class="px-2 py-1 rounded text-xs text-slate-300 hover:bg-slate-800 flex items-center gap-1 transition-colors shrink-0">
+            <i data-lucide="align-left" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="hidden sm:inline">정렬</span>
+          </button>
+
+          <!-- 코드 복사 -->
+          <button onclick="copyCode()" title="전체 코드 클립보드 복사" class="px-2 py-1 rounded text-xs text-slate-300 hover:bg-slate-800 flex items-center gap-1 transition-colors shrink-0">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span class="hidden sm:inline">복사</span>
+          </button>
+
+          <!-- 원본 초기화 -->
+          <button onclick="resetToOriginal()" id="btn-reset" title="초기 코드 상태로 되돌리기" class="px-2 py-1 rounded text-xs text-slate-300 hover:bg-slate-800 flex items-center gap-1 transition-colors disabled:opacity-35 shrink-0" disabled>
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span class="hidden sm:inline">초기화</span>
+          </button>
+
+          <!-- 에디터 툴바 우측에서도 바로 집어넣기 버튼 -->
+          <button onclick="collapseEditorDrawer()" title="편집기 창 집어넣기 (Ctrl+B)" class="px-2 py-1 rounded text-xs text-slate-300 hover:bg-slate-800 hover:text-amber-300 flex items-center gap-1 transition-colors shrink-0 ml-0.5 border-l border-slate-800 pl-2">
+            <i data-lucide="chevrons-left" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="hidden md:inline">접기</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 코드 검색 및 바꾸기 바 (Ctrl+F / 검색 버튼으로 토글) -->
+      <div id="search-bar" class="hidden flex-col gap-2 px-3 py-2 bg-[#181c27] border-b border-slate-700/80 shadow-md shrink-0 z-10">
+        <!-- 1행: 검색 입력 및 네비게이션 -->
+        <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+          <!-- 바꾸기 펼치기/접기 토글 -->
+          <button onclick="toggleReplaceRow()" id="btn-toggle-replace" title="바꾸기 옵션 열기/닫기" class="p-1.5 rounded hover:bg-slate-700/80 text-slate-400 hover:text-white transition-colors shrink-0">
+            <i data-lucide="chevron-right" id="replace-chevron" class="w-4 h-4 transition-transform duration-150"></i>
+          </button>
+
+          <!-- 검색어 입력 필드 + 대소문자 구분 토글 -->
+          <div class="flex-1 flex items-center bg-[#0f1117] border border-slate-700 focus-within:border-amber-500 rounded-lg px-2.5 py-1 min-w-[140px]">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 mr-2 shrink-0"></i>
+            <input 
+              type="text" 
+              id="search-input" 
+              placeholder="찾을 텍스트 또는 태그 입력..." 
+              autocomplete="off"
+              class="bg-transparent text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none w-full font-mono"
+            />
+            <!-- 검색어 지우기 버튼 -->
+            <button onclick="clearSearchInput()" id="btn-clear-search" class="hidden text-slate-500 hover:text-slate-300 p-0.5 mr-1" title="검색어 지우기">
+              <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+            </button>
+            <!-- 대소문자 구분 (Aa) 버튼 -->
+            <button 
+              onclick="toggleCaseSensitive()" 
+              id="btn-case-sensitive" 
+              title="대소문자 구분 (Match Case)"
+              class="px-1.5 py-0.5 rounded text-xs font-mono font-bold text-slate-400 hover:text-white hover:bg-slate-800 border border-transparent transition-all shrink-0"
+            >
+              Aa
+            </button>
+          </div>
+
+          <!-- 매치 결과 카운터 (예: 3 / 15) -->
+          <div id="search-count-badge" class="text-xs font-mono px-2 py-1 rounded bg-slate-800/90 text-slate-400 border border-slate-700/60 min-w-[68px] text-center shrink-0">
+            0 / 0
+          </div>
+
+          <!-- 이전 / 다음 이동 버튼 -->
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button onclick="findPrev()" title="이전 결과 (Shift+Enter)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition-colors">
+              <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="findNext()" title="다음 결과 (Enter)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition-colors">
+              <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- 검색 바 닫기 -->
+          <button onclick="closeSearchBar()" title="검색 닫기 (Esc)" class="p-1.5 rounded-lg hover:bg-slate-700/80 text-slate-400 hover:text-white transition-colors shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- 2행: 바꾸기 (Replace) 입력 및 액션 -->
+        <div id="replace-row" class="hidden items-center gap-1.5 pl-7 flex-wrap sm:flex-nowrap">
+          <div class="flex-1 flex items-center bg-[#0f1117] border border-slate-700 focus-within:border-blue-500 rounded-lg px-2.5 py-1 min-w-[140px]">
+            <i data-lucide="replace" class="w-3.5 h-3.5 text-slate-500 mr-2 shrink-0"></i>
+            <input 
+              type="text" 
+              id="replace-input" 
+              placeholder="바꿀 내용 입력..." 
+              autocomplete="off"
+              class="bg-transparent text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none w-full font-mono"
+            />
+          </div>
+          <button onclick="replaceCurrent()" title="현재 선택된 항목 바꾸기" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors shrink-0">
+            바꾸기
+          </button>
+          <button onclick="replaceAll()" title="일치하는 모든 항목 한 번에 바꾸기" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/40 transition-colors shrink-0">
+            모두 바꾸기
+          </button>
+        </div>
+      </div>
+
+      <!-- 코드 입력 + 하이라이트 백드롭 + 줄 번호 영역 -->
+      <div class="flex-1 flex relative overflow-hidden">
+        <!-- 줄 번호 (Gutter) -->
+        <div id="line-numbers" aria-hidden="true" class="code-font w-12 py-3 text-right bg-[#13161f] text-slate-500 border-r border-slate-800/80 select-none overflow-y-hidden shrink-0">
+        </div>
+
+        <!-- 에디터 오버레이 컨테이너 (하이라이트 레이어 + 실제 Textarea) -->
+        <div class="flex-1 relative h-full overflow-hidden bg-[#0f1117]">
+          <!-- 검색 결과 하이라이트 백드롭 레이어 -->
+          <div 
+            id="highlight-backdrop" 
+            aria-hidden="true" 
+            class="code-font editor-shared-box absolute inset-0 w-full h-full overflow-hidden pointer-events-none text-transparent z-0"
+          ></div>
+
+          <!-- 실제 편집용 Textarea -->
+          <textarea 
+            id="code-editor" 
+            spellcheck="false" 
+            autocapitalize="off" 
+            autocomplete="off" 
+            autocorrect="off"
+            placeholder="여기에 HTML 코드를 입력하거나 상단의 'HTML 열기' 버튼 또는 파일 드래그 앤 드롭으로 파일을 불러오세요..."
+            class="code-font editor-shared-box relative z-10 w-full h-full bg-transparent text-slate-100 caret-amber-400 focus:outline-none resize-none overflow-auto select-text selection:bg-blue-500/35"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- 에디터 하단 상태바 -->
+      <div class="h-7 px-3 border-t border-slate-800/90 bg-[#13161f] text-[11px] text-slate-400 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span id="cursor-pos" class="font-mono">Ln 1, Col 1</span>
+          <span class="text-slate-600">|</span>
+          <span>UTF-8</span>
+        </div>
+        <div class="flex items-center gap-3 font-mono">
+          <span id="line-count">0 줄</span>
+          <span class="text-slate-600">|</span>
+          <span id="char-count">0 자</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 드래그 리사이저 & 중앙 서랍 접기/펼치기 손잡이 (데스크톱 분할 모드 전용) -->
+    <div id="resizer" title="드래그하여 화면 비율 조절 (더블클릭: 50:50 초기화)" class="hidden lg:flex w-2 bg-slate-800/90 hover:bg-blue-500/80 cursor-col-resize items-center justify-center transition-colors z-20 shrink-0 group relative">
+      <div class="w-0.5 h-10 bg-slate-600 group-hover:bg-white rounded-full"></div>
+      <!-- 경계선 중앙 서랍 접기 원형 손잡이 -->
+      <button 
+        type="button"
+        onclick="event.stopPropagation(); collapseEditorDrawer();" 
+        onmousedown="event.stopPropagation();"
+        title="편집기 창 왼쪽으로 집어넣기 (Ctrl+B)"
+        class="opacity-0 group-hover:opacity-100 focus:opacity-100 absolute left-1/2 -translate-x-1/2 bg-slate-900 hover:bg-amber-500 text-slate-200 hover:text-slate-950 border border-slate-600 hover:border-amber-400 rounded-full w-6 h-10 flex items-center justify-center shadow-xl transition-all cursor-pointer"
+      >
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- 우측: 라이브 미리보기 패널 -->
+    <section id="preview-pane" class="pane-transition flex flex-col bg-[#090b0f] w-full lg:w-1/2 h-1/2 lg:h-full min-w-0 min-h-0 relative">
+      <!-- 편집기가 집어넣어졌을 때 나타나는 좌측 서랍 꺼내기 탭 -->
+      <button 
+        id="floating-open-editor-btn" 
+        onclick="expandEditorDrawer()" 
+        title="편집기 창 다시 꺼내기 (Ctrl+B)"
+        class="hidden fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-slate-900/95 hover:bg-amber-500 text-slate-100 hover:text-slate-950 border border-l-0 border-slate-700 hover:border-amber-400 pl-2 pr-3 py-3.5 rounded-r-2xl shadow-2xl backdrop-blur-md items-center gap-1.5 transition-all group cursor-pointer"
+      >
+        <i data-lucide="chevron-right" class="w-4 h-4 text-amber-400 group-hover:text-slate-950 transition-transform group-hover:translate-x-0.5"></i>
+        <div class="flex flex-col items-start">
+          <span class="text-xs font-bold leading-tight">편집기</span>
+          <span class="text-[10px] opacity-75 font-mono">Ctrl+B</span>
+        </div>
+      </button>
+
+      <!-- 미리보기 상단 툴바 -->
+      <div class="h-10 px-3 border-b border-slate-800/90 bg-[#141720] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <!-- 미리보기 툴바 내 편집기 꺼내기 보조 버튼 (접혔을 때만 표시) -->
+          <button 
+            id="preview-bar-open-btn" 
+            onclick="expandEditorDrawer()" 
+            class="hidden px-2 py-1 rounded text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 items-center gap-1 transition-colors mr-1"
+          >
+            <i data-lucide="panel-left-open" class="w-3.5 h-3.5"></i>
+            <span>편집기 열기</span>
+          </button>
+
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 미리보기
+          </span>
+        </div>
+
+        <!-- 뷰포트 프리셋 & 새로고침 컨트롤 -->
+        <div class="flex items-center gap-1.5">
+          <!-- 디바이스 해상도 프리셋 -->
+          <div class="hidden sm:flex items-center bg-slate-800 p-0.5 rounded-md border border-slate-700/70 mr-1">
+            <button onclick="setViewport('100%')" id="vp-desktop" title="데스크톱 (100%)" class="vp-btn p-1 rounded bg-slate-700 text-white shadow-sm transition-all">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="setViewport('768px')" id="vp-tablet" title="태블릿 (768px)" class="vp-btn p-1 rounded text-slate-400 hover:text-white transition-all">
+              <i data-lucide="tablet" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="setViewport('375px')" id="vp-mobile" title="모바일 (375px)" class="vp-btn p-1 rounded text-slate-400 hover:text-white transition-all">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- 자동 반영 토글 -->
+          <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none px-1.5 py-1 rounded hover:bg-slate-800" title="코드 입력 시 자동으로 미리보기 갱신">
+            <input type="checkbox" id="auto-refresh-toggle" checked class="rounded w-3.5 h-3.5 accent-blue-500" />
+            <span class="hidden md:inline">자동 반영</span>
+          </label>
+
+          <!-- 수동 새로고침 버튼 -->
+          <button onclick="updatePreview(true)" title="미리보기 새로고침" class="p-1.5 rounded text-slate-300 hover:bg-slate-800 transition-colors">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Iframe 렌더링 영역 -->
+      <div class="flex-1 w-full h-full overflow-auto flex justify-center items-start bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] p-0 transition-all" id="preview-wrapper">
+        <div id="iframe-container" class="w-full h-full bg-white shadow-2xl transition-all duration-300 overflow-hidden">
+          <iframe id="preview-frame" title="HTML 미리보기" sandbox="allow-scripts allow-modals allow-forms allow-same-origin allow-popups" class="w-full h-full border-0 bg-white"></iframe>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 전체 화면 미리보기 모달 오버레이 -->
+  <div id="fullscreen-modal" class="fixed inset-0 z-50 bg-white hidden flex-col">
+    <!-- 우측 상단 플로팅 컨트롤 바 (넣었다 뺐다 및 위아래 드래그 가능) -->
+    <div id="fs-control-bar" style="top: 16px;" class="fixed right-4 z-50 flex items-center bg-slate-900/95 text-white backdrop-blur-md rounded-full shadow-2xl border border-white/15 overflow-hidden">
+      <!-- 접기/펴기 토글 및 위아래 드래그 핸들 버튼 -->
+      <button id="fs-toggle-btn" title="클릭: 열기/접기 | 위아래 드래그: 높이 조절" class="p-2 text-amber-400 flex items-center justify-center focus:outline-none select-none touch-none cursor-ns-resize" style="-webkit-tap-highlight-color: transparent;">
+        <svg id="fs-icon-open" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 pointer-events-none">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+        <svg id="fs-icon-closed" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 hidden pointer-events-none">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <!-- 실제 컨트롤 내용 영역 -->
+      <div id="fs-controls-content" class="flex items-center gap-2 pr-3.5 py-2">
+        <span id="fs-filename" class="text-xs font-medium text-slate-300 pr-2 border-r border-slate-700 hidden sm:inline">index.html</span>
+        <button onclick="downloadHtml()" class="text-xs font-medium text-blue-400 hover:text-blue-300 flex items-center gap-1 px-1.5 py-0.5 rounded">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> 다운로드
+        </button>
+        <button onclick="closeFullscreenPreview()" class="text-xs font-semibold bg-white text-slate-900 hover:bg-slate-200 px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+          <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i> 편집기로 돌아가기 <span class="text-[10px] text-slate-500 hidden md:inline">(ESC)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 전체 화면 Iframe -->
+    <iframe id="fullscreen-frame" title="전체 화면 HTML 미리보기" sandbox="allow-scripts allow-modals allow-forms allow-same-origin allow-popups" class="w-full h-full border-0 bg-white"></iframe>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // Lucide 아이콘 초기화
+    lucide.createIcons();
+
+    // DOM 요소 참조
+    const codeEditor = document.getElementById('code-editor');
+    const lineNumbers = document.getElementById('line-numbers');
+    const highlightBackdrop = document.getElementById('highlight-backdrop');
+    const previewFrame = document.getElementById('preview-frame');
+    const fullscreenFrame = document.getElementById('fullscreen-frame');
+    const fullscreenModal = document.getElementById('fullscreen-modal');
+    const filenameInput = document.getElementById('filename-input');
+    const fileInput = document.getElementById('file-input');
+    const dropOverlay = document.getElementById('drop-overlay');
+    const modifiedBadge = document.getElementById('modified-badge');
+    const btnReset = document.getElementById('btn-reset');
+    const autoRefreshToggle = document.getElementById('auto-refresh-toggle');
+    const lineCountEl = document.getElementById('line-count');
+    const charCountEl = document.getElementById('char-count');
+    const cursorPosEl = document.getElementById('cursor-pos');
+
+    // 서랍 토글 관련 DOM 참조
+    const editorPane = document.getElementById('editor-pane');
+    const previewPane = document.getElementById('preview-pane');
+    const resizer = document.getElementById('resizer');
+    const btnDrawerToggle = document.getElementById('btn-drawer-toggle');
+    const drawerToggleIcon = document.getElementById('drawer-toggle-icon');
+    const drawerToggleText = document.getElementById('drawer-toggle-text');
+    const floatingOpenEditorBtn = document.getElementById('floating-open-editor-btn');
+    const previewBarOpenBtn = document.getElementById('preview-bar-open-btn');
+
+    // 검색 관련 DOM 참조
+    const searchBar = document.getElementById('search-bar');
+    const searchInput = document.getElementById('search-input');
+    const replaceInput = document.getElementById('replace-input');
+    const replaceRow = document.getElementById('replace-row');
+    const replaceChevron = document.getElementById('replace-chevron');
+    const btnCaseSensitive = document.getElementById('btn-case-sensitive');
+    const btnClearSearch = document.getElementById('btn-clear-search');
+    const searchCountBadge = document.getElementById('search-count-badge');
+
+    // 전체 화면 플로팅 바 관련 DOM 참조
+    const fsControlBar = document.getElementById('fs-control-bar');
+    const fsToggleBtn = document.getElementById('fs-toggle-btn');
+
+    // 상태 변수
+    let originalCode = '';
+    let debounceTimer = null;
+    let isEditorCollapsed = false;
+    let savedSplitRatio = 50;
+    let isFsBarCollapsed = false;
+
+    // 플로팅 바 위아래 드래그 상태 변수
+    let isFsDragging = false;
+    let hasFsMoved = false;
+    let fsDragStartY = 0;
+    let fsBarStartTop = 16;
+
+    function toggleFullscreenBar() {
+      isFsBarCollapsed = !isFsBarCollapsed;
+      const content = document.getElementById('fs-controls-content');
+      const iconOpen = document.getElementById('fs-icon-open');
+      const iconClosed = document.getElementById('fs-icon-closed');
+      
+      if (isFsBarCollapsed) {
+        content.classList.add('hidden');
+        iconOpen.classList.add('hidden');
+        iconClosed.classList.remove('hidden');
+        fsControlBar.title = '컨트롤 바 꺼내기 (위아래 드래그로 높이 조절 가능)';
+      } else {
+        content.classList.remove('hidden');
+        iconOpen.classList.remove('hidden');
+        iconClosed.classList.add('hidden');
+        fsControlBar.title = '컨트롤 바 집어넣기';
+      }
+    }
+
+    // 전체 화면 플로팅 바 위아래 드래그 및 클릭 이벤트 처리 (Pointer Events)
+    fsToggleBtn.addEventListener('pointerdown', (e) => {
+      // 마우스 좌클릭 또는 터치만 허용
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      isFsDragging = true;
+      hasFsMoved = false;
+      fsDragStartY = e.clientY;
+      fsBarStartTop = fsControlBar.getBoundingClientRect().top;
+
+      fsToggleBtn.setPointerCapture(e.pointerId);
+      document.body.classList.add('dragging-bar');
+    });
+
+    fsToggleBtn.addEventListener('pointermove', (e) => {
+      if (!isFsDragging) return;
+
+      const deltaY = e.clientY - fsDragStartY;
+      // 4px 이상 움직였을 때만 드래그로 판정 (클릭과 구분)
+      if (Math.abs(deltaY) > 4) {
+        hasFsMoved = true;
+      }
+
+      if (hasFsMoved) {
+        const barHeight = fsControlBar.offsetHeight;
+        const maxTop = window.innerHeight - barHeight - 8;
+        const newTop = Math.max(8, Math.min(maxTop, fsBarStartTop + deltaY));
+        fsControlBar.style.top = `${newTop}px`;
+      }
+    });
+
+    function endFsDrag(e) {
+      if (!isFsDragging) return;
+      isFsDragging = false;
+      document.body.classList.remove('dragging-bar');
+      if (fsToggleBtn.hasPointerCapture(e.pointerId)) {
+        fsToggleBtn.releasePointerCapture(e.pointerId);
+      }
+
+      // 드래그하지 않고 제자리에서 클릭했을 때만 열기/접기 토글 실행
+      if (!hasFsMoved) {
+        toggleFullscreenBar();
+      }
+    }
+
+    fsToggleBtn.addEventListener('pointerup', endFsDrag);
+    fsToggleBtn.addEventListener('pointercancel', endFsDrag);
+
+    // 창 크기 변경 시 플로팅 바가 화면 밖으로 나가지 않도록 보정
+    window.addEventListener('resize', () => {
+      if (!fullscreenModal.classList.contains('hidden')) {
+        const currentTop = parseFloat(fsControlBar.style.top) || 16;
+        const maxTop = window.innerHeight - fsControlBar.offsetHeight - 8;
+        if (currentTop > maxTop) {
+          fsControlBar.style.top = `${Math.max(8, maxTop)}px`;
+        }
+      }
+    });
+
+    // 검색 상태
+    let searchMatches = [];
+    let currentMatchIdx = -1;
+    let isCaseSensitive = false;
+    let isReplaceOpen = false;
+
+    // 초기 샘플 HTML 템플릿
+    const SAMPLE_HTML = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML 라이브 에디터 샘플</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+      background: linear-gradient(135deg, #090d16 0%, #162033 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 40px;
+      max-width: 580px;
+      width: 100%;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #ffffff;
+    }
+    p {
+      color: #cbd5e1;
+      line-height: 1.65;
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+      text-align: left;
+    }
+    .card-item {
+      background: rgba(15, 23, 42, 0.6);
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .card-item h3 {
+      font-size: 14px;
+      color: #60a5fa;
+      margin-bottom: 4px;
+    }
+    .card-item span {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    button.action-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 12px 26px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button.action-btn:hover {
+      background: #2563eb;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">🔍 Ctrl+F 코드 검색 & Ctrl+B 서랍 토글</span>
+    <h1>HTML 코드를 쉽고 빠르게 편집하세요</h1>
+    <p>
+      왼쪽 에디터에서 <strong>Ctrl + F</strong>(또는 검색 버튼)를 눌러 원하는 태그나 텍스트를 검색해 보세요. 
+      상단의 <strong>편집기 접기</strong> 버튼이나 <strong>Ctrl + B</strong>로 편집기를 자유롭게 넣고 뺄 수 있습니다.
+    </p>
+    <div class="grid">
+      <div class="card-item">
+        <h3>📂 파일 업로드</h3>
+        <span>드래그 앤 드롭 또는 HTML 열기</span>
+      </div>
+      <div class="card-item">
+        <h3>🔎 정밀 검색 & 바꾸기</h3>
+        <span>대소문자 구분 및 일괄 치환</span>
+      </div>
+      <div class="card-item">
+        <h3>🗂️ 서랍식 편집기 토글</h3>
+        <span>Ctrl+B로 편집기 자유롭게 접고 펴기</span>
+      </div>
+      <div class="card-item">
+        <h3>💾 즉시 다운로드</h3>
+        <span>원하는 파일명으로 바로 저장</span>
+      </div>
+    </div>
+    <button class="action-btn" onclick="alert('버튼 동작 테스트 성공!')">클릭 테스트</button>
+  </div>
+</body>
+</html>`;
+
+    function updateDrawerUIState(collapsed) {
+      isEditorCollapsed = collapsed;
+
+      if (collapsed) {
+        btnDrawerToggle.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 transition-all shrink-0 shadow-sm';
+        drawerToggleIcon.setAttribute('data-lucide', 'panel-left-open');
+        drawerToggleText.textContent = '편집기 꺼내기';
+
+        floatingOpenEditorBtn.classList.remove('hidden');
+        floatingOpenEditorBtn.classList.add('flex');
+        previewBarOpenBtn.classList.remove('hidden');
+        previewBarOpenBtn.classList.add('flex');
+
+        syncLayoutTabButtons('preview');
+      } else {
+        btnDrawerToggle.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 flex items-center gap-1.5 transition-all shrink-0 shadow-sm';
+        drawerToggleIcon.setAttribute('data-lucide', 'panel-left-close');
+        drawerToggleText.textContent = '편집기 접기';
+
+        floatingOpenEditorBtn.classList.add('hidden');
+        floatingOpenEditorBtn.classList.remove('flex');
+        previewBarOpenBtn.classList.add('hidden');
+        previewBarOpenBtn.classList.remove('flex');
+
+        const activeMode = previewPane.classList.contains('hidden') ? 'editor' : 'split';
+        syncLayoutTabButtons(activeMode);
+      }
+
+      lucide.createIcons({ root: btnDrawerToggle });
+    }
+
+    function collapseEditorDrawer() {
+      if (isEditorCollapsed) return;
+
+      const isDesktop = window.innerWidth >= 1024;
+      editorPane.classList.add('pane-transition');
+      previewPane.classList.add('pane-transition');
+
+      if (isDesktop) {
+        editorPane.style.width = '0%';
+        editorPane.style.borderRightWidth = '0px';
+        previewPane.style.width = '100%';
+        resizer.classList.add('lg:hidden');
+      } else {
+        editorPane.style.height = '0%';
+        editorPane.style.borderBottomWidth = '0px';
+        previewPane.style.height = '100%';
+      }
+
+      previewPane.classList.remove('hidden');
+      updateDrawerUIState(true);
+
+      setTimeout(() => {
+        if (isEditorCollapsed) {
+          editorPane.classList.add('hidden');
+        }
+      }, 280);
+    }
+
+    function expandEditorDrawer() {
+      const isDesktop = window.innerWidth >= 1024;
+      editorPane.classList.remove('hidden');
+      previewPane.classList.remove('hidden');
+
+      requestAnimationFrame(() => {
+        editorPane.classList.add('pane-transition');
+        previewPane.classList.add('pane-transition');
+
+        if (isDesktop) {
+          editorPane.style.borderRightWidth = '';
+          editorPane.style.width = `${savedSplitRatio}%`;
+          previewPane.style.width = `${100 - savedSplitRatio}%`;
+          editorPane.style.height = '';
+          previewPane.style.height = '';
+          resizer.classList.remove('lg:hidden');
+        } else {
+          editorPane.style.borderBottomWidth = '';
+          editorPane.style.height = '50%';
+          previewPane.style.height = '50%';
+          editorPane.style.width = '100%';
+        }
+
+        updateDrawerUIState(false);
+        updatePreview(false);
+        setTimeout(() => {
+          codeEditor.focus();
+        }, 290);
+      });
+    }
+
+    function toggleEditorDrawer() {
+      if (isEditorCollapsed) {
+        expandEditorDrawer();
+      } else {
+        collapseEditorDrawer();
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      const icons = {
+        success: '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>',
+        info: '<i data-lucide="info" class="w-4 h-4 text-blue-400 shrink-0"></i>',
+        warning: '<i data-lucide="alert-circle" class="w-4 h-4 text-amber-400 shrink-0"></i>',
+        error: '<i data-lucide="x-circle" class="w-4 h-4 text-rose-400 shrink-0"></i>'
+      };
+
+      toast.className = 'toast-enter flex items-center gap-2.5 bg-slate-900/95 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700/80 text-xs sm:text-sm font-medium backdrop-blur-md';
+      toast.innerHTML = `${icons[type] || icons.info}<span>${message}</span>`;
+      
+      container.appendChild(toast);
+      lucide.createIcons({ root: toast });
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        toast.style.transition = 'all 0.22s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2600);
+    }
+
+    function renderEditorDecorations() {
+      const code = codeEditor.value;
+      const lines = code.split('\n');
+      const totalLines = lines.length;
+
+      const matchedLines = new Set();
+      let activeLine = -1;
+
+      searchMatches.forEach((m, idx) => {
+        matchedLines.add(m.line);
+        if (idx === currentMatchIdx) {
+          activeLine = m.line;
+        }
+      });
+
+      let lineNumHtml = '';
+      for (let i = 1; i <= totalLines; i++) {
+        let cls = 'line-num-row';
+        if (i === activeLine) {
+          cls += ' line-num-active';
+        } else if (matchedLines.has(i)) {
+          cls += ' line-num-match';
+        }
+        lineNumHtml += `<div class="${cls}">${i}</div>`;
+      }
+      lineNumbers.innerHTML = lineNumHtml;
+
+      if (searchMatches.length === 0) {
+        highlightBackdrop.innerHTML = escapeHtml(code) + '\n';
+      } else {
+        let highlighted = '';
+        let lastIndex = 0;
+
+        searchMatches.forEach((m, idx) => {
+          highlighted += escapeHtml(code.slice(lastIndex, m.start));
+          const matchText = escapeHtml(code.slice(m.start, m.end));
+          const spanClass = idx === currentMatchIdx ? 'search-match-active' : 'search-match';
+          highlighted += `<span class="${spanClass}">${matchText}</span>`;
+          lastIndex = m.end;
+        });
+
+        highlighted += escapeHtml(code.slice(lastIndex)) + '\n';
+        highlightBackdrop.innerHTML = highlighted;
+      }
+
+      syncScroll();
+
+      lineCountEl.textContent = `${totalLines.toLocaleString()} 줄`;
+      charCountEl.textContent = `${code.length.toLocaleString()} 자`;
+
+      const isModified = code !== originalCode;
+      if (isModified) {
+        modifiedBadge.classList.remove('hidden');
+        btnReset.disabled = false;
+      } else {
+        modifiedBadge.classList.add('hidden');
+        btnReset.disabled = true;
+      }
+    }
+
+    function syncScroll() {
+      lineNumbers.scrollTop = codeEditor.scrollTop;
+      highlightBackdrop.scrollTop = codeEditor.scrollTop;
+      highlightBackdrop.scrollLeft = codeEditor.scrollLeft;
+    }
+
+    function updateCursorPosition() {
+      const pos = codeEditor.selectionStart;
+      const textBefore = codeEditor.value.substring(0, pos);
+      const lines = textBefore.split('\n');
+      const currentLine = lines.length;
+      const currentCol = lines[lines.length - 1].length + 1;
+      cursorPosEl.textContent = `Ln ${currentLine}, Col ${currentCol}`;
+    }
+
+    function performSearch(keepCurrentIndex = false) {
+      const query = searchInput.value;
+      const code = codeEditor.value;
+
+      if (query.length > 0) {
+        btnClearSearch.classList.remove('hidden');
+      } else {
+        btnClearSearch.classList.add('hidden');
+      }
+
+      searchMatches = [];
+      if (!query) {
+        currentMatchIdx = -1;
+        updateSearchBadge();
+        renderEditorDecorations();
+        return;
+      }
+
+      const source = isCaseSensitive ? code : code.toLowerCase();
+      const target = isCaseSensitive ? query : query.toLowerCase();
+
+      let pos = 0;
+      while (pos <= source.length) {
+        const foundIdx = source.indexOf(target, pos);
+        if (foundIdx === -1) break;
+
+        const lineNum = code.substring(0, foundIdx).split('\n').length;
+        searchMatches.push({
+          start: foundIdx,
+          end: foundIdx + query.length,
+          line: lineNum
+        });
+
+        pos = foundIdx + Math.max(1, query.length);
+      }
+
+      if (searchMatches.length > 0) {
+        if (!keepCurrentIndex || currentMatchIdx >= searchMatches.length || currentMatchIdx < 0) {
+          const cursorPos = codeEditor.selectionStart;
+          const nextIdx = searchMatches.findIndex(m => m.start >= cursorPos);
+          currentMatchIdx = nextIdx !== -1 ? nextIdx : 0;
+        }
+      } else {
+        currentMatchIdx = -1;
+      }
+
+      updateSearchBadge();
+      renderEditorDecorations();
+    }
+
+    function updateSearchBadge() {
+      const total = searchMatches.length;
+      const query = searchInput.value;
+
+      if (!query) {
+        searchCountBadge.textContent = '0 / 0';
+        searchCountBadge.className = 'text-xs font-mono px-2 py-1 rounded bg-slate-800/90 text-slate-400 border border-slate-700/60 min-w-[68px] text-center shrink-0';
+      } else if (total === 0) {
+        searchCountBadge.textContent = '결과 없음';
+        searchCountBadge.className = 'text-xs font-mono px-2 py-1 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 min-w-[68px] text-center shrink-0';
+      } else {
+        searchCountBadge.textContent = `${currentMatchIdx + 1} / ${total}`;
+        searchCountBadge.className = 'text-xs font-mono px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 min-w-[68px] text-center shrink-0 font-semibold';
+      }
+    }
+
+    function scrollToMatch(index, focusEditor = false) {
+      if (index < 0 || index >= searchMatches.length) return;
+
+      currentMatchIdx = index;
+      const match = searchMatches[index];
+
+      updateSearchBadge();
+      renderEditorDecorations();
+
+      const lineHeight = 22;
+      const targetScrollTop = Math.max(0, (match.line - 1) * lineHeight - codeEditor.clientHeight / 2 + lineHeight);
+      codeEditor.scrollTop = targetScrollTop;
+
+      const lineStartIdx = codeEditor.value.lastIndexOf('\n', match.start - 1) + 1;
+      const colOffset = match.start - lineStartIdx;
+      const approxCharWidth = 8.4;
+      const targetScrollLeft = Math.max(0, colOffset * approxCharWidth - codeEditor.clientWidth / 2);
+      codeEditor.scrollLeft = targetScrollLeft;
+
+      syncScroll();
+
+      if (focusEditor) {
+        codeEditor.focus();
+        codeEditor.setSelectionRange(match.start, match.end);
+        updateCursorPosition();
+      }
+    }
+
+    function findNext() {
+      if (searchMatches.length === 0) {
+        performSearch();
+        if (searchMatches.length === 0) return;
+      }
+      const nextIdx = (currentMatchIdx + 1) % searchMatches.length;
+      scrollToMatch(nextIdx, false);
+    }
+
+    function findPrev() {
+      if (searchMatches.length === 0) {
+        performSearch();
+        if (searchMatches.length === 0) return;
+      }
+      const prevIdx = (currentMatchIdx - 1 + searchMatches.length) % searchMatches.length;
+      scrollToMatch(prevIdx, false);
+    }
+
+    function toggleCaseSensitive() {
+      isCaseSensitive = !isCaseSensitive;
+      if (isCaseSensitive) {
+        btnCaseSensitive.classList.add('bg-amber-500/25', 'text-amber-300', 'border-amber-500/50');
+        btnCaseSensitive.classList.remove('text-slate-400', 'border-transparent');
+      } else {
+        btnCaseSensitive.classList.remove('bg-amber-500/25', 'text-amber-300', 'border-amber-500/50');
+        btnCaseSensitive.classList.add('text-slate-400', 'border-transparent');
+      }
+      performSearch(false);
+      if (searchMatches.length > 0) {
+        scrollToMatch(currentMatchIdx, false);
+      }
+    }
+
+    function toggleSearchBar() {
+      if (searchBar.classList.contains('hidden')) {
+        openSearchBar();
+      } else {
+        closeSearchBar();
+      }
+    }
+
+    function openSearchBar() {
+      if (isEditorCollapsed || editorPane.classList.contains('hidden')) {
+        expandEditorDrawer();
+      }
+
+      searchBar.classList.remove('hidden');
+      searchBar.classList.add('flex');
+
+      const selectedText = codeEditor.value.substring(codeEditor.selectionStart, codeEditor.selectionEnd);
+      if (selectedText && !selectedText.includes('\n')) {
+        searchInput.value = selectedText;
+      }
+
+      searchInput.focus();
+      searchInput.select();
+      performSearch(false);
+      if (searchMatches.length > 0) {
+        scrollToMatch(currentMatchIdx, false);
+      }
+    }
+
+    function closeSearchBar() {
+      searchBar.classList.add('hidden');
+      searchBar.classList.remove('flex');
+      searchMatches = [];
+      currentMatchIdx = -1;
+      renderEditorDecorations();
+      codeEditor.focus();
+    }
+
+    function clearSearchInput() {
+      searchInput.value = '';
+      searchInput.focus();
+      performSearch(false);
+    }
+
+    function toggleReplaceRow() {
+      isReplaceOpen = !isReplaceOpen;
+      if (isReplaceOpen) {
+        replaceRow.classList.remove('hidden');
+        replaceRow.classList.add('flex');
+        replaceChevron.style.transform = 'rotate(90deg)';
+      } else {
+        replaceRow.classList.add('hidden');
+        replaceRow.classList.remove('flex');
+        replaceChevron.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function replaceCurrent() {
+      if (searchMatches.length === 0 || currentMatchIdx < 0) return;
+
+      const match = searchMatches[currentMatchIdx];
+      const replacement = replaceInput.value;
+      const code = codeEditor.value;
+
+      codeEditor.value = code.substring(0, match.start) + replacement + code.substring(match.end);
+      
+      const savedIdx = currentMatchIdx;
+      performSearch(true);
+      if (searchMatches.length > 0) {
+        const nextIdx = savedIdx < searchMatches.length ? savedIdx : 0;
+        scrollToMatch(nextIdx, false);
+      }
+      updatePreview(false);
+    }
+
+    function replaceAll() {
+      const query = searchInput.value;
+      if (!query || searchMatches.length === 0) return;
+
+      const replacement = replaceInput.value;
+      const count = searchMatches.length;
+      const code = codeEditor.value;
+
+      let updatedCode = code;
+      for (let i = searchMatches.length - 1; i >= 0; i--) {
+        const m = searchMatches[i];
+        updatedCode = updatedCode.substring(0, m.start) + replacement + updatedCode.substring(m.end);
+      }
+
+      codeEditor.value = updatedCode;
+      performSearch(false);
+      updatePreview(false);
+      showToast(`총 ${count}개의 항목을 모두 바꾸었습니다.`, 'success');
+    }
+
+    searchInput.addEventListener('input', () => {
+      performSearch(false);
+      if (searchMatches.length > 0) {
+        scrollToMatch(currentMatchIdx, false);
+      }
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          findPrev();
+        } else {
+          findNext();
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSearchBar();
+      }
+    });
+
+    replaceInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        replaceCurrent();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSearchBar();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        openSearchBar();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleEditorDrawer();
+      } else if (e.key === 'Escape') {
+        if (!fullscreenModal.classList.contains('hidden')) {
+          closeFullscreenPreview();
+        } else if (!searchBar.classList.contains('hidden')) {
+          closeSearchBar();
+        }
+      }
+    });
+
+    function updatePreview(manual = false) {
+      const code = codeEditor.value;
+      previewFrame.srcdoc = code;
+      if (!fullscreenModal.classList.contains('hidden')) {
+        fullscreenFrame.srcdoc = code;
+      }
+      if (manual) {
+        showToast('미리보기가 새로고침되었습니다.', 'info');
+      }
+    }
+
+    codeEditor.addEventListener('input', () => {
+      updateCursorPosition();
+      if (!searchBar.classList.contains('hidden') && searchInput.value) {
+        performSearch(true);
+      } else {
+        renderEditorDecorations();
+      }
+
+      if (autoRefreshToggle.checked) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          updatePreview(false);
+        }, 250);
+      }
+    });
+
+    codeEditor.addEventListener('scroll', syncScroll);
+    codeEditor.addEventListener('click', updateCursorPosition);
+    codeEditor.addEventListener('keyup', updateCursorPosition);
+
+    codeEditor.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+
+        codeEditor.value = codeEditor.value.substring(0, start) + '  ' + codeEditor.value.substring(end);
+        codeEditor.selectionStart = codeEditor.selectionEnd = start + 2;
+
+        updateCursorPosition();
+        if (!searchBar.classList.contains('hidden') && searchInput.value) {
+          performSearch(true);
+        } else {
+          renderEditorDecorations();
+        }
+
+        if (autoRefreshToggle.checked) {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => updatePreview(false), 250);
+        }
+      }
+    });
+
+    function handleFileLoad(file) {
+      if (!file) return;
+
+      const validExt = /\.(html|htm)$/i.test(file.name);
+      if (!validExt && file.type && !file.type.includes('html') && !file.type.includes('text')) {
+        showToast('HTML 파일(.html, .htm)만 업로드할 수 있습니다.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result;
+        originalCode = content;
+        codeEditor.value = content;
+        filenameInput.value = file.name;
+        document.getElementById('fs-filename').textContent = file.name;
+        
+        updateCursorPosition();
+        if (!searchBar.classList.contains('hidden') && searchInput.value) {
+          performSearch(false);
+        } else {
+          renderEditorDecorations();
+        }
+        updatePreview(false);
+        showToast(`'${file.name}' 파일을 불러왔습니다.`, 'success');
+      };
+      reader.onerror = () => {
+        showToast('파일을 읽는 중 오류가 발생했습니다.', 'error');
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileLoad(e.target.files[0]);
+        fileInput.value = '';
+      }
+    });
+
+    let dragCounter = 0;
+
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.remove('hidden');
+      dropOverlay.classList.add('flex');
+    });
+
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter === 0) {
+        dropOverlay.classList.add('hidden');
+        dropOverlay.classList.remove('flex');
+      }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.add('hidden');
+      dropOverlay.classList.remove('flex');
+
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleFileLoad(e.dataTransfer.files[0]);
+      }
+    });
+
+    function loadSampleTemplate() {
+      originalCode = SAMPLE_HTML;
+      codeEditor.value = SAMPLE_HTML;
+      filenameInput.value = 'index.html';
+      document.getElementById('fs-filename').textContent = 'index.html';
+      updateCursorPosition();
+      if (!searchBar.classList.contains('hidden') && searchInput.value) {
+        performSearch(false);
+      } else {
+        renderEditorDecorations();
+      }
+      updatePreview(false);
+      showToast('샘플 HTML 템플릿이 로드되었습니다.', 'info');
+    }
+
+    function resetToOriginal() {
+      codeEditor.value = originalCode;
+      updateCursorPosition();
+      if (!searchBar.classList.contains('hidden') && searchInput.value) {
+        performSearch(false);
+      } else {
+        renderEditorDecorations();
+      }
+      updatePreview(false);
+      showToast('초기 코드 상태로 복원되었습니다.', 'info');
+    }
+
+    function formatCode() {
+      try {
+        let html = codeEditor.value.trim();
+        if (!html) return;
+
+        const formatted = [];
+        const reg = /(>)(<)(\/*)/g;
+        html = html.replace(reg, '$1\r\n$2$3');
+        let pad = 0;
+        const lines = html.split('\r\n');
+        const voidTags = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|!doctype)/i;
+
+        lines.forEach((line) => {
+          line = line.trim();
+          if (!line) return;
+
+          let indent = 0;
+          if (line.match(/.+<\/\w[^>]*>$/)) {
+            indent = 0;
+          } else if (line.match(/^<\/\w/)) {
+            if (pad !== 0) pad -= 1;
+          } else if (line.match(/^<\w[^>]*[^\/]>.*$/)) {
+            const tagNameMatch = line.match(/^<([^\s>]+)/);
+            const tagName = tagNameMatch ? tagNameMatch[1] : '';
+            if (!voidTags.test(tagName)) {
+              indent = 1;
+            }
+          }
+
+          formatted.push('  '.repeat(pad) + line);
+          pad += indent;
+        });
+
+        codeEditor.value = formatted.join('\n');
+        if (!searchBar.classList.contains('hidden') && searchInput.value) {
+          performSearch(false);
+        } else {
+          renderEditorDecorations();
+        }
+        updatePreview(false);
+        showToast('HTML 코드 들여쓰기가 정렬되었습니다.', 'success');
+      } catch (err) {
+        showToast('코드 정렬 중 문제가 발생했습니다.', 'warning');
+      }
+    }
+
+    function copyCode() {
+      codeEditor.select();
+      try {
+        document.execCommand('copy');
+        window.getSelection().removeAllRanges();
+        showToast('전체 HTML 코드가 클립보드에 복사되었습니다.', 'success');
+      } catch (err) {
+        showToast('복사에 실패했습니다. 직접 선택하여 복사해주세요.', 'error');
+      }
+    }
+
+    function downloadHtml() {
+      let filename = filenameInput.value.trim() || 'edited.html';
+      if (!/\.(html|htm)$/i.test(filename)) {
+        filename += '.html';
+        filenameInput.value = filename;
+      }
+
+      const content = codeEditor.value;
+      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      originalCode = content;
+      renderEditorDecorations();
+      showToast(`'${filename}' 파일이 다운로드되었습니다.`, 'success');
+    }
+
+    function openFullscreenPreview() {
+      const code = codeEditor.value;
+      document.getElementById('fs-filename').textContent = filenameInput.value || 'index.html';
+      fullscreenFrame.srcdoc = code;
+      fullscreenModal.classList.remove('hidden');
+      fullscreenModal.classList.add('flex');
+    }
+
+    function closeFullscreenPreview() {
+      fullscreenModal.classList.add('hidden');
+      fullscreenModal.classList.remove('flex');
+      fullscreenFrame.srcdoc = '';
+    }
+
+    function syncLayoutTabButtons(mode) {
+      ['editor', 'split', 'preview'].forEach(m => {
+        const dBtn = document.getElementById(`btn-layout-${m}`);
+        const mBtn = document.getElementById(`mobile-btn-${m}`);
+        if (m === mode) {
+          dBtn.className = 'layout-btn px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all bg-slate-700 text-white shadow-sm';
+          mBtn.className = 'flex-1 py-1 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 bg-slate-700 text-white shadow-sm';
+        } else {
+          dBtn.className = 'layout-btn px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-slate-400 hover:text-white';
+          mBtn.className = 'flex-1 py-1 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 text-slate-400';
+        }
+      });
+    }
+
+    function setLayout(mode) {
+      syncLayoutTabButtons(mode);
+
+      if (mode === 'editor') {
+        editorPane.classList.remove('hidden');
+        editorPane.style.borderRightWidth = '';
+        editorPane.style.borderBottomWidth = '';
+        editorPane.style.width = '100%';
+        editorPane.style.height = '100%';
+        previewPane.classList.add('hidden');
+        resizer.classList.add('lg:hidden');
+        updateDrawerUIState(false);
+      } else if (mode === 'preview') {
+        collapseEditorDrawer();
+      } else {
+        expandEditorDrawer();
+      }
+    }
+
+    function setViewport(width) {
+      const container = document.getElementById('iframe-container');
+      
+      ['desktop', 'tablet', 'mobile'].forEach(type => {
+        const btn = document.getElementById(`vp-${type}`);
+        btn.className = 'vp-btn p-1 rounded text-slate-400 hover:text-white transition-all';
+      });
+
+      if (width === '100%') {
+        container.style.width = '100%';
+        container.style.height = '100%';
+        container.classList.remove('my-4', 'rounded-xl', 'border', 'border-slate-700');
+        document.getElementById('vp-desktop').className = 'vp-btn p-1 rounded bg-slate-700 text-white shadow-sm transition-all';
+      } else {
+        container.style.width = width;
+        container.style.height = 'calc(100% - 32px)';
+        container.classList.add('my-4', 'rounded-xl', 'border', 'border-slate-700');
+        const activeId = width === '768px' ? 'vp-tablet' : 'vp-mobile';
+        document.getElementById(activeId).className = 'vp-btn p-1 rounded bg-slate-700 text-white shadow-sm transition-all';
+      }
+    }
+
+    let isResizing = false;
+
+    resizer.addEventListener('mousedown', () => {
+      isResizing = true;
+      editorPane.classList.remove('pane-transition');
+      previewPane.classList.remove('pane-transition');
+      document.body.classList.add('resizing', 'cursor-col-resize');
+    });
+
+    resizer.addEventListener('dblclick', () => {
+      savedSplitRatio = 50;
+      editorPane.classList.add('pane-transition');
+      previewPane.classList.add('pane-transition');
+      editorPane.style.width = '50%';
+      previewPane.style.width = '50%';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isResizing) return;
+      const containerRect = workspace.getBoundingClientRect();
+      const offsetX = e.clientX - containerRect.left;
+      const percentage = (offsetX / containerRect.width) * 100;
+
+      if (percentage < 8) {
+        isResizing = false;
+        document.body.classList.remove('resizing', 'cursor-col-resize');
+        collapseEditorDrawer();
+        return;
+      }
+
+      if (percentage >= 15 && percentage < 85) {
+        savedSplitRatio = percentage;
+        editorPane.style.width = `${percentage}%`;
+        previewPane.style.width = `${100 - percentage}%`;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isResizing) {
+        isResizing = false;
+        editorPane.classList.add('pane-transition');
+        previewPane.classList.add('pane-transition');
+        document.body.classList.remove('resizing', 'cursor-col-resize');
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      originalCode = SAMPLE_HTML;
+      codeEditor.value = SAMPLE_HTML;
+      renderEditorDecorations();
+      updateCursorPosition();
+      updatePreview(false);
+    });
+  </script>
+</body>
+</html>
