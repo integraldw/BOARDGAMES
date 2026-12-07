@@ -101,13 +101,13 @@
             </div>
         </div>
 
-        <!-- 단어 뜻 및 면책 조항 표시 영역 (면책 조항 복구 완료) -->
+        <!-- 단어 뜻 및 면책 조항 표시 영역 -->
         <div class="flex flex-col items-center justify-center w-full mb-1">
-            <!-- 번역 결과 글씨 크기 확대 (text-xs md:text-sm -> text-sm md:text-base 또는 text-base md:text-lg) -->
-            <div id="meaningDisplay" class="text-slate-300 text-sm md:text-base font-medium min-h-[20px] text-center tracking-widest w-full">파파고 번역 대기 중...</div>
-            
-            <!-- 면책 조항 글씨 크기 확대 (text-[10px] -> text-xs 등) -->
-            <div class="text-slate-500 text-xs tracking-tight mt-0.5">번역은 정확하지 않을 수 있습니다. (파파고 API 연동됨)</div>
+            <!-- 모스 영단어와 동일한 크기(text-3xl md:text-4xl) 및 굵기 적용 -->
+            <div id="meaningDisplay" class="text-slate-300 text-3xl md:text-4xl font-bold min-h-[50px] text-center tracking-widest w-full">파파고 번역 대기 중...</div>
+    
+            <!-- 면책 조항 문구 -->
+            <div class="text-slate-500 text-xs tracking-tight mt-1">번역은 정확하지 않을 수 있습니다. (파파고 API 연동됨)</div>
         </div>
         
         <!-- 단어 표시 영역 -->
