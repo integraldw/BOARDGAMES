@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>요트_다이스</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800;900&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --oak-base: #d68c45;
+      --oak-light: #e5a35e;
+      --oak-dark: #b66c29;
+      --p1-navy: #1e3a8a;
+      --p1-blue: #2563eb;
+      --p2-crimson: #be123c;
+      --p2-pink: #e11d48;
+      --felt-red: #b91c1c;
+      --felt-dark: #7f1d1d;
+
+      /* UNO.html 방식: 뷰포트 기반 동적 단위 및 좌우·가운데 여백(1:2:1 비율) */
+      --unit: min(1vw, 1.4vh);
+      --side-margin: clamp(16px, min(4.5vh, 4.5vw), 64px);
+      --mid-gap: calc(var(--side-margin) * 2);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    body, html {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: var(--oak-base);
+      background-image:
+        linear-gradient(180deg, rgba(255, 240, 215, 0.28) 0%, rgba(180, 95, 25, 0.22) 100%),
+        repeating-linear-gradient(0deg, rgba(120, 53, 15, 0.06) 0px, rgba(120, 53, 15, 0.06) 2px, transparent 2px, transparent 14px),
+        repeating-linear-gradient(0deg, rgba(255, 237, 213, 0.14) 0px, rgba(255, 237, 213, 0.14) 6px, transparent 6px, transparent 34px),
+        radial-gradient(ellipse at 55% 45%, #e8a560 0%, #cf823b 65%, #b56824 100%);
+      color: #1f2937;
+    }
+
+    @media (max-aspect-ratio: 1/1) {
+      body, html {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+    }
+
+    .font-num { font-family: 'Outfit', 'Noto Sans KR', sans-serif; }
+
+    .text-outline-dark {
+      color: #ffffff;
+      text-shadow: -2px -2px 0 #27272a, 2px -2px 0 #27272a, -2px 2px 0 #27272a, 2px 2px 0 #27272a, 0px 4px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .clubhouse-sheet {
+      background: #f8fafc;
+      border: 3px solid #1e293b;
+      border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(67, 20, 7, 0.38), 0 2px 4px rgba(0, 0, 0, 0.25);
+      position: relative;
+    }
+
+    .speech-tooltip {
+      background: #ffffff; border: 2.5px solid #1e293b; border-radius: 999px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      position: relative; transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .speech-tooltip::after {
+      content: ''; position: absolute; bottom: -7px; left: 20px; width: 12px; height: 12px;
+      background: #ffffff; border-right: 2.5px solid #1e293b; border-bottom: 2.5px solid #1e293b;
+      transform: rotate(45deg);
+    }
+
+    .preview-cell-clean {
+      background: #ffffff; cursor: pointer;
+      transition: color 0.12s ease, box-shadow 0.12s ease, outline 0.12s ease;
+    }
+
+    .preview-cell-clean:hover {
+      background: #ffffff;
+      outline: 2px solid #8ce0d1; outline-offset: -2px;
+      box-shadow: 0 0 10px rgba(140, 224, 209, 0.8), inset 0 0 4px rgba(140, 224, 209, 0.4);
+      z-index: 10; position: relative;
+    }
+
+    .assist-recommended {
+      outline: 2px solid #8ce0d1; outline-offset: -2px;
+      box-shadow: 0 0 10px rgba(140, 224, 209, 0.8), inset 0 0 4px rgba(140, 224, 209, 0.4);
+      position: relative; z-index: 10;
+    }
+
+    .cell-last-scored {
+      background: #ffffff;
+      outline: 2px solid #8ce0d1; outline-offset: -2px;
+      box-shadow: 0 0 12px rgba(140, 224, 209, 1), inset 0 0 5px rgba(140, 224, 209, 0.5);
+      position: relative; z-index: 10;
+    }
+
+    /* 전체 컨테이너: 좌우 끝 여백을 충분히 주면서 화면에 꽉 차게 배치 */
+    #gameWrapper {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(8px, 1.5vh, 16px) var(--side-margin) clamp(12px, 2.2vh, 24px) var(--side-margin);
+      gap: clamp(8px, 1.4vh, 16px);
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* UNO.html 스타일의 비율 그리드: 족보 영역과 트레이 영역의 균형 배치 */
+    .board-grid {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--mid-gap);
+      align-items: stretch;
+    }
+
+    @media (max-aspect-ratio: 1/1) {
+      .board-grid {
+        grid-template-columns: 1fr;
+        row-gap: 16px;
+      }
+    }
+
+    /* 좌측 스코어카드: 슬림하고 균형감 있게 유지, 내부 3칸 동일 비율 */
+    .score-aside {
+      min-width: 0;
+      width: 100%;
+      max-width: 560px;
+      justify-self: end;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(8px, 1.4vh, 14px);
+    }
+
+    @media (max-aspect-ratio: 1/1) {
+      .score-aside {
+        max-width: 100%;
+        justify-self: stretch;
+      }
+    }
+
+    .score-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+    }
+
+    /* 우측 주사위 트레이 & 버튼 영역: 겹치지 않는 선에서 최대로 키움 */
+    .tray-main {
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      max-width: clamp(340px, min(48vw, 68vh), 640px);
+      justify-self: start;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: clamp(8px, 1.4vh, 14px);
+    }
+
+    @media (max-aspect-ratio: 1/1) {
+      .tray-main {
+        max-width: 500px;
+        justify-self: center;
+      }
+    }
+
+    .tray-center-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dice-tray-outer {
+      width: 100%;
+      background: linear-gradient(145deg, #cbd5e1 0%, #64748b 30%, #334155 70%, #94a3b8 100%);
+      border-radius: clamp(44px, 6.2vmin, 76px);
+      padding: clamp(10px, 1.5vmin, 16px);
+      box-shadow: 0 18px 36px rgba(67, 20, 7, 0.48), 0 6px 12px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.8), inset 0 -3px 6px rgba(15, 23, 42, 0.7);
+      position: relative;
+    }
+
+    .dice-tray-bezel {
+      background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0px, rgba(255, 255, 255, 0.04) 2px, rgba(0, 0, 0, 0.25) 2px, rgba(0, 0, 0, 0.25) 5px), linear-gradient(180deg, #475569 0%, #1e293b 50%, #0f172a 100%);
+      border-radius: clamp(34px, 5vmin, 62px);
+      padding: clamp(12px, 1.8vmin, 18px) clamp(14px, 2.2vmin, 26px) clamp(14px, 2.2vmin, 24px) clamp(14px, 2.2vmin, 26px);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.35);
+      display: flex; flex-direction: column; align-items: center; position: relative;
+    }
+
+    .tray-keep-slot {
+      width: clamp(46px, 6.8vmin, 74px);
+      height: clamp(46px, 6.8vmin, 74px);
+      border-radius: clamp(10px, 1.4vmin, 15px);
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      border: 2px solid #64748b;
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(255, 255, 255, 0.25);
+      display: flex; align-items: center; justify-content: center; position: relative;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tray-keep-slot.has-die { border-color: #f59e0b; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 0 2.5px #fbbf24, 0 0 14px rgba(251, 191, 36, 0.55); }
+
+    /* 주사위 굴리는 곳(빨간 펠트): 정사각형(aspect-ratio: 1 / 1)을 유지하면서 상하 여백을 최대한 활용하여 크기 확대 */
+    .red-felt-pit {
+      width: min(100%, 55vh);
+      aspect-ratio: 1 / 1;
+      border-radius: clamp(24px, 3.5vmin, 38px);
+      background-color: var(--felt-red);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0), radial-gradient(rgba(0, 0, 0, 0.16) 1px, transparent 0), radial-gradient(circle at 50% 45%, #dc2626 0%, #b91c1c 62%, #7f1d1d 100%);
+      background-size: 8px 8px, 6px 6px, 100% 100%; background-position: 0 0, 3px 3px, 0 0;
+      box-shadow: inset 0 10px 22px rgba(45, 5, 5, 0.82), inset 0 -4px 10px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(255, 255, 255, 0.22);
+      border: 3px solid #3f1d1d; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+
+    .die-stage {
+      width: clamp(44px, 6.4vmin, 70px);
+      height: clamp(44px, 6.4vmin, 70px);
+      position: relative; cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .die-stage.is-rolling, .die-stage.disabled { cursor: default; pointer-events: none; }
+    .die-stage:hover:not(.disabled):not(.is-rolling) { transform: translateY(-4px) scale(1.07); }
+    .die-stage:active:not(.disabled):not(.is-rolling) { transform: translateY(1px) scale(0.95); }
+    .die-shadow { position: absolute; inset: 3px; border-radius: 14px; background: radial-gradient(circle, rgba(20, 0, 0, 0.6) 0%, rgba(20, 0, 0, 0.22) 65%, transparent 100%); transform: translateY(7px) scale(0.96); filter: blur(3px); pointer-events: none; z-index: 0; }
+    .die-stage.kept .die-shadow { opacity: 0.45; transform: translateY(3px) scale(0.92); }
+    .die-canvas-wrap { position: absolute; inset: -11px; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+    .die-canvas-wrap canvas, .die-canvas-wrap img { width: 100% !important; height: 100% !important; object-fit: contain; display: block; pointer-events: none; }
+
+    @keyframes throwBounceStage {
+      0% { transform: translate(var(--start-x, -80px), var(--start-y, 40px)) scale(1.24); }
+      35% { transform: translate(calc(var(--start-x, -80px) * 0.32), -28px) scale(1.18); }
+      60% { transform: translate(0px, 5px) scale(0.96); }
+      76% { transform: translate(0px, -12px) scale(1.04); }
+      89% { transform: translate(0px, 2px) scale(0.99); }
+      100% { transform: translate(0px, 0px) scale(1) rotateZ(var(--tilt-z, 0deg)); }
+    }
+    @keyframes throwBounceShadow {
+      0% { transform: translate(var(--start-x, -80px), calc(var(--start-y, 40px) + 28px)) scale(0.62); opacity: 0.22; }
+      35% { transform: translate(calc(var(--start-x, -80px) * 0.32), 24px) scale(0.7); opacity: 0.3; }
+      60% { transform: translate(0px, 6px) scale(1.04); opacity: 0.65; }
+      76% { transform: translate(0px, 16px) scale(0.82); opacity: 0.4; }
+      100% { transform: translate(0px, 7px) scale(0.96); opacity: 0.58; }
+    }
+    .die-stage.is-rolling { animation: throwBounceStage var(--roll-dur, 1200ms) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .die-stage.is-rolling .die-shadow { animation: throwBounceShadow var(--roll-dur, 1200ms) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes settlePop {
+      0% { transform: scale(0.78) translateY(-10px); }
+      65% { transform: scale(1.07) translateY(2px); }
+      100% { transform: scale(1) translateY(0) rotateZ(var(--tilt-z, 0deg)); }
+    }
+    .die-stage.just-moved { animation: settlePop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    /* 하단 총합 득점 박스 & 주사위 굴리기 버튼 높이 통일 */
+    .bottom-bar-height {
+      height: clamp(48px, 6.4vh, 62px);
+      flex-shrink: 0;
+    }
+
+    .btn-nintendo-roll {
+      background: linear-gradient(180deg, #fef08a 0%, #facc15 55%, #eab308 100%);
+      border: 3px solid #1e293b;
+      box-shadow: 0 5px 0 #1e293b, 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.85);
+      color: #1e293b; transition: all 0.1s ease;
+    }
+    .btn-nintendo-roll:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
+    .btn-nintendo-roll:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #1e293b, 0 3px 6px rgba(0, 0, 0, 0.35); }
+    .btn-nintendo-roll:disabled { background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%); border-color: #64748b; box-shadow: 0 4px 0 #64748b; color: #64748b; cursor: not-allowed; opacity: 0.85; }
+
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: translateY(8px) scale(0.82); }
+      18% { opacity: 1; transform: translateY(0) scale(1.06); }
+      82% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-8px) scale(0.95); }
+    }
+    .callout-banner { animation: bannerPop 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(30, 41, 59, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div id="gameWrapper">
+    <!-- 상단 고정 컨트롤 바 (좌우 끝 여백 var(--side-margin)과 정렬) -->
+    <header class="top-bar">
+      <div class="flex items-center">
+        <a href="index.html" class="px-3 py-1.5 bg-amber-950/75 hover:bg-amber-900 text-amber-50 font-extrabold text-xs sm:text-sm rounded-xl border border-amber-200/30 shadow transition">← 돌아가기</a>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnModeModal" class="px-2.5 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-50 border border-amber-200/30 text-xs font-extrabold flex items-center gap-1.5 shadow transition">
+            <span id="currentModeLabel">2인 대전</span><span class="text-[10px] opacity-80">▼</span>
+          </button>
+          <button id="btnEditNames" class="px-2.5 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-50 border border-amber-200/30 text-xs font-extrabold shadow transition">이름</button>
+          <button id="btnSoundToggle" class="px-2.5 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-50 border border-amber-200/30 text-xs font-extrabold shadow transition">효과음 ON</button>
+          <button id="btnRules" class="px-2.5 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-50 border border-amber-200/30 text-xs font-extrabold shadow transition">규칙</button>
+          <button id="btnToggleAssist" class="px-2.5 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-50 border border-amber-200/30 text-xs font-extrabold flex items-center gap-1 shadow transition">
+            어시스트 <span id="assistStatusText" class="text-yellow-300 ml-0.5">ON</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <div id="headerDiceContainer" class="w-7 h-7 sm:w-8 sm:h-8 relative drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] flex items-center justify-center pointer-events-none"></div>
+          <div class="text-outline-dark font-black text-lg sm:text-2xl tracking-tight drop-shadow-md">앞으로 <span id="rollsLeftNumber" class="font-num text-yellow-300 text-xl sm:text-3xl">3</span>번</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 보드 그리드: 좌우 끝 여백(--side-margin)의 정확히 2배(--mid-gap)가 가운데 여백 -->
+    <div class="board-grid">
+      
+      <!-- 좌측 스코어카드 영역: 가로 폭을 조금 줄여 슬림하게 유지, 3칸 동일 비율(1:1:1) -->
+      <aside class="score-aside">
+        <div class="clubhouse-sheet flex-1 min-h-0 flex flex-col justify-between overflow-visible">
+          <!-- 헤더 행 -->
+          <div class="score-grid-3 border-b-2 border-slate-800 bg-slate-100 rounded-t-[3px] h-[clamp(48px,6.8vh,62px)] shrink-0">
+            <div class="h-full flex flex-col items-center justify-center px-2 text-center border-r-2 border-slate-800 min-w-0">
+              <div class="text-[11px] sm:text-xs font-extrabold text-slate-600 leading-tight">턴</div>
+              <div class="font-num font-black text-base sm:text-xl text-slate-900 leading-none mt-0.5"><span id="roundCurrent">1</span>/12</div>
+            </div>
+            <div id="p1ColHeader" class="h-full px-1 flex flex-col items-center justify-center border-r border-slate-400 transition-colors min-w-0">
+              <div id="p1BadgeCircle" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#1e3a8a] text-white font-num font-black text-xs sm:text-sm flex items-center justify-center border-2 border-white shadow-md">1P</div>
+              <span id="p1HeaderName" class="text-[10px] sm:text-[11px] font-extrabold text-slate-700 truncate max-w-full px-1 mt-0.5">플레이어 1</span>
+            </div>
+            <div id="p2ColHeader" class="h-full px-1 flex flex-col items-center justify-center transition-colors min-w-0">
+              <div id="p2BadgeCircle" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#e11d48] text-white font-num font-black text-xs sm:text-sm flex items-center justify-center border-2 border-white shadow-md">2P</div>
+              <span id="p2HeaderName" class="text-[10px] sm:text-[11px] font-extrabold text-slate-700 truncate max-w-full px-1 mt-0.5">플레이어 2</span>
+            </div>
+          </div>
+
+          <div id="tooltipWrapper" class="relative z-30 h-0 pointer-events-none">
+            <div id="categoryTooltip" class="speech-tooltip hidden px-3.5 py-1 text-xs sm:text-sm font-black text-slate-900 whitespace-nowrap"></div>
+          </div>
+
+          <!-- 족보 본문 -->
+          <div id="scorecardBody" class="flex-1 min-h-0 flex flex-col justify-between divide-y divide-slate-300 text-xs sm:text-[13px] lg:text-sm bg-white"></div>
+        </div>
+
+        <!-- 하단 총합 득점 박스: 3칸 동일 비율 & 우측 굴리기 버튼과 높이 완벽 일치 -->
+        <div class="clubhouse-sheet score-grid-3 bg-slate-100 overflow-hidden bottom-bar-height">
+          <div class="h-full flex items-center justify-center sm:justify-start px-2 sm:px-3 font-black text-slate-900 text-xs sm:text-sm lg:text-base border-r-2 border-slate-800 truncate min-w-0">총합 득점</div>
+          <div class="h-full flex items-center justify-center border-r border-slate-400 bg-white min-w-0"><span id="p1TotalDisplay" class="font-num font-black text-lg sm:text-2xl text-slate-900">0</span></div>
+          <div class="h-full flex items-center justify-center bg-white min-w-0"><span id="p2TotalDisplay" class="font-num font-black text-lg sm:text-2xl text-slate-900">0</span></div>
+        </div>
+      </aside>
+
+      <!-- 우측 주사위 트레이 & 버튼 영역 -->
+      <main class="tray-main">
+        <div class="tray-center-wrap">
+          <div class="dice-tray-outer">
+            <div class="dice-tray-bezel">
+              <div id="keepSlotsContainer" class="grid grid-cols-5 gap-2 sm:gap-3 mb-2.5 sm:mb-3.5 z-10">
+                <div class="tray-keep-slot" data-slot="0"></div><div class="tray-keep-slot" data-slot="1"></div>
+                <div class="tray-keep-slot" data-slot="2"></div><div class="tray-keep-slot" data-slot="3"></div>
+                <div class="tray-keep-slot" data-slot="4"></div>
+              </div>
+              <div class="red-felt-pit">
+                <div id="calloutContainer" class="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none"></div>
+                <div id="activeDiceContainer" class="flex flex-col items-center justify-center gap-1.5 px-3 z-10 w-full"></div>
+                <div id="arenaPlaceholder" class="absolute inset-0 flex items-center justify-center text-center px-4 pointer-events-none">
+                  <div class="inline-block px-3.5 py-2 rounded-2xl bg-black/35 border border-white/15 text-amber-100 text-xs sm:text-sm font-bold shadow-inner">
+                    아래 <span class="text-yellow-300 font-black">[주사위 굴리기]</span> 버튼을 눌러 턴을 시작하세요!
+                  </div>
+                </div>
+              </div>
+              <div class="-mt-5 sm:-mt-6 z-20 flex flex-col items-center">
+                <div id="trayPlayerBadge" class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#1e3a8a] text-white font-num font-black text-sm sm:text-lg flex items-center justify-center border-[3px] border-white shadow-[0_4px_10px_rgba(0,0,0,0.5)] transition-colors duration-200">1P</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full shrink-0">
+          <button id="btnRollDice" class="btn-nintendo-roll w-full bottom-bar-height rounded-2xl font-black text-base sm:text-xl tracking-tight flex items-center justify-center gap-2 transition">
+            <span>주사위 굴리기</span>
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 모달창들 -->
+  <div id="modeModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-4 border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+      <h2 class="text-xl font-black text-slate-900 mb-1">새 게임 모드 선택</h2>
+      <p class="text-xs sm:text-sm text-slate-600 mb-4">원하는 플레이 방식을 선택하면 새 게임이 시작됩니다.</p>
+      <div class="space-y-2.5">
+        <button data-mode="2p" class="mode-select-btn w-full p-3.5 rounded-xl border-2 border-slate-300 hover:border-amber-500 hover:bg-amber-50 text-left transition flex items-center justify-between group">
+          <div><div class="font-black text-slate-900 text-base group-hover:text-amber-700">2인 대전 (같은 화면)</div><div class="text-xs text-slate-500 mt-0.5">친구와 한 기기를 번갈아 보며 12라운드 대결</div></div><span class="text-amber-600 font-black text-sm">선택</span>
+        </button>
+        <button data-mode="cpu" class="mode-select-btn w-full p-3.5 rounded-xl border-2 border-slate-300 hover:border-blue-600 hover:bg-blue-50 text-left transition flex items-center justify-between group">
+          <div><div class="font-black text-slate-900 text-base group-hover:text-blue-700">VS CPU (AI 대전)</div><div class="text-xs text-slate-500 mt-0.5">전략적인 컴퓨터 AI와 1:1 승부</div></div><span class="text-blue-600 font-black text-sm">선택</span>
+        </button>
+        <button data-mode="1p" class="mode-select-btn w-full p-3.5 rounded-xl border-2 border-slate-300 hover:border-emerald-600 hover:bg-emerald-50 text-left transition flex items-center justify-between group">
+          <div><div class="font-black text-slate-900 text-base group-hover:text-emerald-700">1인 연습 (하이스코어 도전)</div><div class="text-xs text-slate-500 mt-0.5">혼자서 최고 점수 기록에 도전</div></div><span class="text-emerald-600 font-black text-sm">선택</span>
+        </button>
+      </div>
+      <div class="mt-5 flex justify-end"><button id="btnCloseModeModal" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">닫기</button></div>
+    </div>
+  </div>
+
+  <div id="nameModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-4 border-slate-800 rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl">
+      <h2 class="text-lg font-black text-slate-900 mb-3">플레이어 이름 설정</h2>
+      <div class="space-y-3">
+        <div><label class="block text-xs font-black text-[#1e3a8a] mb-1">1P (NAVY BLUE)</label><input id="inputP1Name" type="text" maxlength="6" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 focus:outline-none focus:border-[#1e3a8a] font-bold text-slate-900 bg-white" /></div>
+        <div id="p2NameInputGroup"><label class="block text-xs font-black text-[#e11d48] mb-1">2P (CRIMSON RED)</label><input id="inputP2Name" type="text" maxlength="6" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 focus:outline-none focus:border-[#e11d48] font-bold text-slate-900 bg-white" /></div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btnCancelName" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">취소</button>
+        <button id="btnSaveName" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-sm border-2 border-slate-800">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rulesModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-4 border-slate-800 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b-2 border-slate-800 flex items-center justify-between bg-slate-100">
+        <h2 class="text-lg font-black text-slate-900">요트 다이스 규칙 & 족보</h2>
+        <button id="btnCloseRulesTop" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 font-black text-xs text-slate-700">닫기</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3"><h3 class="font-black text-amber-900 mb-1">기본 진행 방식</h3><ul class="list-disc pl-4 space-y-1"><li>총 <strong>12턴</strong> 동안 진행되며, 매 턴 주사위 5개를 최대 <strong>3번</strong>까지 굴릴 수 있습니다.</li><li>원하는 주사위를 터치하면 트레이 상단 <strong>5개 고정 슬롯</strong>으로 이동해 다음 굴림에서 고정됩니다.</li><li>좌측 점수표의 빈 칸 중 하나를 선택해 점수를 확정해야 턴이 종료됩니다.</li></ul></div>
+        <div><h3 class="font-black text-slate-900 mb-1.5">상단 섹션 (숫자 족보)</h3><p class="text-slate-600 mb-1"><strong>에이스(1) ~ 식스(6):</strong> 해당 숫자가 나온 주사위의 눈을 모두 더합니다.</p><p class="text-amber-700 font-black">[보너스+35] 에이스~식스의 합계가 63점 이상이면 보너스 35점을 획득합니다.</p></div>
+        <div><h3 class="font-black text-slate-900 mb-1.5">하단 섹션 (특수 족보)</h3><ul class="space-y-1.5 border-t border-slate-300 pt-2"><li><strong>초이스:</strong> 주사위 5개 눈의 총합</li><li><strong>포 다이스:</strong> 동일한 숫자 4개 이상 시, 주사위 5개 눈의 총합</li><li><strong>풀 하우스:</strong> 동일 숫자 3개 + 다른 동일 숫자 2개 조합 시 <strong class="text-amber-700">고정 25점</strong></li><li><strong>S. 스트레이트:</strong> 연속된 숫자 4개 이상(예: 1-2-3-4) 시 <strong class="text-amber-700">고정 15점</strong></li><li><strong>L. 스트레이트:</strong> 연속된 숫자 5개(1-2-3-4-5 또는 2-3-4-5-6) 시 <strong class="text-amber-700">고정 30점</strong></li><li><strong>요트:</strong> 주사위 5개가 모두 같은 숫자일 시 <strong class="text-rose-600">고정 50점</strong></li></ul></div>
+      </div>
+      <div class="p-3.5 border-t-2 border-slate-800 bg-slate-100 flex justify-end">
+        <button id="btnCloseRules" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 border-2 border-slate-800 font-black text-sm">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#fcf9f2] border-4 border-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl relative overflow-hidden">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-400 border-2 border-slate-900 text-xs font-black text-slate-900 mb-2" id="resultTrophy">FINAL RESULT</div>
+      <h2 id="resultHeadline" class="text-2xl font-black text-slate-900 mb-1">게임 종료</h2>
+      <p id="resultSubtext" class="text-sm text-slate-500 mb-5">12턴의 모든 승부가 끝났습니다.</p>
+      <div id="resultScoresBox" class="grid grid-cols-2 gap-3 mb-6"></div>
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="btnPlayAgain" class="flex-1 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 border-2 border-slate-900 font-black text-base shadow-md transition">같은 모드로 다시 하기</button>
+        <button id="btnResultChangeMode" class="py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition">모드 변경</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { id: 'ones', name: '에이스', tooltip: '주사위 눈 1의 합계', section: 'upper', dieFace: 1 },
+      { id: 'twos', name: '듀스', tooltip: '주사위 눈 2의 합계', section: 'upper', dieFace: 2 },
+      { id: 'threes', name: '트레이', tooltip: '주사위 눈 3의 합계', section: 'upper', dieFace: 3 },
+      { id: 'fours', name: '포', tooltip: '주사위 눈 4의 합계', section: 'upper', dieFace: 4 },
+      { id: 'fives', name: '파이브', tooltip: '주사위 눈 5의 합계', section: 'upper', dieFace: 5 },
+      { id: 'sixes', name: '식스', tooltip: '주사위 눈 6의 합계', section: 'upper', dieFace: 6 },
+      { id: 'choice', name: '초이스', tooltip: '주사위 5개 눈의 총합계', section: 'lower', iconSvg: 'choice' },
+      { id: 'fourKind', name: '포 다이스', tooltip: '같은 눈이 4개 이상일 때 총합계', section: 'lower', iconSvg: 'fourKind' },
+      { id: 'fullHouse', name: '풀 하우스', tooltip: '같은 눈 3개 + 2개 (고정 25점)', section: 'lower', iconSvg: 'fullHouse' },
+      { id: 'smallStraight', name: 'S. 스트레이트', tooltip: '연속된 숫자 4개 이상 (15점)', section: 'lower', iconSvg: 'smallStraight' },
+      { id: 'largeStraight', name: 'L. 스트레이트', tooltip: '연속된 숫자 5개 (30점)', section: 'lower', iconSvg: 'largeStraight' },
+      { id: 'yacht', name: '요트', tooltip: '주사위 5개 모두 같은 눈 (50점)', section: 'lower', iconSvg: 'yacht' }
+    ];
+
+    const UPPER_IDS = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+    const BONUS_THRESHOLD = 63;
+    const BONUS_POINTS = 35;
+
+    function renderCategoryIconSvg(cat) {
+      if (cat.dieFace) {
+        const pipsMap = { 1: [[12, 12]], 2: [[17, 7], [7, 17]], 3: [[17, 7], [12, 12], [7, 17]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[7, 7], [17, 7], [12, 12], [7, 17], [17, 17]], 6: [[7, 6], [17, 6], [7, 12], [17, 12], [7, 18], [17, 18]] };
+        const dots = (pipsMap[cat.dieFace] || []).map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="${cat.dieFace === 1 ? 3.2 : 2.2}" fill="${cat.dieFace === 1 ? '#dc2626' : '#1e293b'}"/>`).join('');
+        return `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>${dots}</svg>`;
+      }
+      const lowerIcons = {
+        choice: `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#f1f5f9" stroke="#1e293b" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#1e293b">?</text></svg>`,
+        fourKind: `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#f1f5f9" stroke="#1e293b" stroke-width="2"/><circle cx="8" cy="8" r="2.2" fill="#1e293b"/><circle cx="16" cy="8" r="2.2" fill="#1e293b"/><circle cx="8" cy="16" r="2.2" fill="#1e293b"/><circle cx="16" cy="16" r="2.2" fill="#1e293b"/></svg>`,
+        fullHouse: `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#f1f5f9" stroke="#1e293b" stroke-width="2"/><circle cx="7.5" cy="8" r="2" fill="#1e293b"/><circle cx="12" cy="8" r="2" fill="#1e293b"/><circle cx="16.5" cy="8" r="2" fill="#1e293b"/><circle cx="9.5" cy="16" r="2" fill="#dc2626"/><circle cx="14.5" cy="16" r="2" fill="#dc2626"/></svg>`,
+        smallStraight: `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#f1f5f9" stroke="#1e293b" stroke-width="2"/><path d="M6 17 L10 13 L14 13 L18 8" stroke="#1e293b" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`,
+        largeStraight: `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#f1f5f9" stroke="#1e293b" stroke-width="2"/><path d="M5 18 L19 6" stroke="#dc2626" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="7" cy="7" r="1.8" fill="#1e293b"/><circle cx="17" cy="17" r="1.8" fill="#1e293b"/></svg>`,
+        yacht: `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#fef08a" stroke="#1e293b" stroke-width="2"/><circle cx="7.5" cy="7.5" r="2" fill="#dc2626"/><circle cx="16.5" cy="7.5" r="2" fill="#dc2626"/><circle cx="12" cy="12" r="2.2" fill="#dc2626"/><circle cx="7.5" cy="16.5" r="2" fill="#dc2626"/><circle cx="16.5" cy="16.5" r="2" fill="#dc2626"/></svg>`
+      };
+      return lowerIcons[cat.iconSvg] || '';
+    }
+
+    class SoundEffects {
+      constructor() { this.enabled = true; this.ctx = null; }
+      init() { if (!this.ctx) { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (AudioCtx) this.ctx = new AudioCtx(); } if (this.ctx && this.ctx.state === 'suspended') { this.ctx.resume(); } }
+      toggle() { this.enabled = !this.enabled; return this.enabled; }
+      playRoll(offsets = [0.05, 0.14, 0.23, 0.32, 0.41]) {
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const cupOsc = this.ctx.createOscillator(); const cupGain = this.ctx.createGain();
+        cupOsc.type = 'triangle'; cupOsc.frequency.setValueAtTime(160, now); cupOsc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+        cupGain.gain.setValueAtTime(0.1, now); cupGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        cupOsc.connect(cupGain); cupGain.connect(this.ctx.destination); cupOsc.start(now); cupOsc.stop(now + 0.1);
+        offsets.forEach((delay, idx) => {
+          [0, 0.16].forEach((bounceOffset, bIdx) => {
+            const t = now + delay + bounceOffset;
+            const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+            osc.type = 'triangle'; osc.frequency.setValueAtTime((bIdx === 0 ? 270 : 340) + idx * 25, t); osc.frequency.exponentialRampToValueAtTime(85, t + 0.06);
+            gain.gain.setValueAtTime(bIdx === 0 ? 0.15 : 0.06, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+            osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.07);
+          });
+        });
+      }
+      playKeep(isKeeping) {
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime; const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(isKeeping ? 520 : 420, now); osc.frequency.exponentialRampToValueAtTime(isKeeping ? 780 : 310, now + 0.08);
+        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.095);
+      }
+      playScoreRecord() {
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.13, now + i * 0.07); gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.18);
+          osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.19);
+        });
+      }
+      playFanfare() {
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.16, now + i * 0.09); gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+          osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.36);
+        });
+      }
+    }
+    const sfx = new SoundEffects();
+
+    const state = {
+      mode: '2p', currentPlayer: 0, round: 1, rollsLeft: 3, isRolling: false, isCpuThinking: false, gameOver: false, assistEnabled: true,
+      pinnedTooltipId: null, lastMovedDieId: null, lastScoredCell: null,
+      dice: [
+        { id: 0, value: 0, kept: false, keepSlot: -1, tiltZ: 0 }, { id: 1, value: 0, kept: false, keepSlot: -1, tiltZ: 0 },
+        { id: 2, value: 0, kept: false, keepSlot: -1, tiltZ: 0 }, { id: 3, value: 0, kept: false, keepSlot: -1, tiltZ: 0 },
+        { id: 4, value: 0, kept: false, keepSlot: -1, tiltZ: 0 }
+      ],
+      players: [ { name: '플레이어 1', badge: '1P', color: '#1e3a8a', scores: {} }, { name: '플레이어 2', badge: '2P', color: '#e11d48', scores: {} } ]
+    };
+
+    const dom = {
+      currentModeLabel: document.getElementById('currentModeLabel'), roundCurrent: document.getElementById('roundCurrent'),
+      p1ColHeader: document.getElementById('p1ColHeader'), p2ColHeader: document.getElementById('p2ColHeader'),
+      p1BadgeCircle: document.getElementById('p1BadgeCircle'), p2BadgeCircle: document.getElementById('p2BadgeCircle'),
+      p1HeaderName: document.getElementById('p1HeaderName'), p2HeaderName: document.getElementById('p2HeaderName'),
+      categoryTooltip: document.getElementById('categoryTooltip'), scorecardBody: document.getElementById('scorecardBody'),
+      p1TotalDisplay: document.getElementById('p1TotalDisplay'), p2TotalDisplay: document.getElementById('p2TotalDisplay'),
+      rollsLeftNumber: document.getElementById('rollsLeftNumber'), keepSlotsContainer: document.getElementById('keepSlotsContainer'),
+      activeDiceContainer: document.getElementById('activeDiceContainer'), arenaPlaceholder: document.getElementById('arenaPlaceholder'),
+      trayPlayerBadge: document.getElementById('trayPlayerBadge'), calloutContainer: document.getElementById('calloutContainer'),
+      btnRollDice: document.getElementById('btnRollDice'), btnToggleAssist: document.getElementById('btnToggleAssist'),
+      assistStatusText: document.getElementById('assistStatusText'), btnModeModal: document.getElementById('btnModeModal'),
+      btnEditNames: document.getElementById('btnEditNames'), btnSoundToggle: document.getElementById('btnSoundToggle'),
+      btnRules: document.getElementById('btnRules'), modeModal: document.getElementById('modeModal'),
+      btnCloseModeModal: document.getElementById('btnCloseModeModal'), nameModal: document.getElementById('nameModal'),
+      inputP1Name: document.getElementById('inputP1Name'), inputP2Name: document.getElementById('inputP2Name'),
+      p2NameInputGroup: document.getElementById('p2NameInputGroup'), btnCancelName: document.getElementById('btnCancelName'),
+      btnSaveName: document.getElementById('btnSaveName'), rulesModal: document.getElementById('rulesModal'),
+      btnCloseRules: document.getElementById('btnCloseRules'), btnCloseRulesTop: document.getElementById('btnCloseRulesTop'),
+      resultModal: document.getElementById('resultModal'), resultTrophy: document.getElementById('resultTrophy'),
+      resultHeadline: document.getElementById('resultHeadline'), resultSubtext: document.getElementById('resultSubtext'),
+      resultScoresBox: document.getElementById('resultScoresBox'), btnPlayAgain: document.getElementById('btnPlayAgain'),
+      btnResultChangeMode: document.getElementById('btnResultChangeMode')
+    };
+
+    function calculateCategoryScore(categoryId, diceValues) {
+      if (!diceValues || diceValues.some(v => v < 1 || v > 6)) return 0;
+      const counts = [0, 0, 0, 0, 0, 0, 0]; let sum = 0;
+      for (const v of diceValues) { counts[v]++; sum += v; }
+      switch (categoryId) {
+        case 'ones': return counts[1] * 1; case 'twos': return counts[2] * 2; case 'threes': return counts[3] * 3;
+        case 'fours': return counts[4] * 4; case 'fives': return counts[5] * 5; case 'sixes': return counts[6] * 6;
+        case 'choice': return sum; case 'fourKind': return counts.some(c => c >= 4) ? sum : 0;
+        case 'fullHouse': return (counts.some(c => c === 3) && counts.some(c => c === 2)) || counts.some(c => c === 5) ? 25 : 0;
+        case 'smallStraight': { const mask = diceValues.reduce((acc, v) => acc | (1 << v), 0); return [0b0011110, 0b0111100, 0b1111000].some(p => (mask & p) === p) ? 15 : 0; }
+        case 'largeStraight': { const mask = diceValues.reduce((acc, v) => acc | (1 << v), 0); return (mask === 0b0111110 || mask === 0b1111100) ? 30 : 0; }
+        case 'yacht': return counts.some(c => c === 5) ? 50 : 0; default: return 0;
+      }
+    }
+
+    const PIP_COORDS = { 1: [[0.5, 0.5]], 2: [[0.73, 0.27], [0.27, 0.73]], 3: [[0.73, 0.27], [0.5, 0.5], [0.27, 0.73]], 4: [[0.27, 0.27], [0.73, 0.27], [0.27, 0.73], [0.73, 0.73]], 5: [[0.27, 0.27], [0.73, 0.27], [0.5, 0.5], [0.27, 0.73], [0.73, 0.73]], 6: [[0.27, 0.24], [0.73, 0.24], [0.27, 0.5], [0.73, 0.5], [0.27, 0.76], [0.73, 0.76]] };
+    const FACE_TARGET_RADIANS = { 1: { x: 0, y: 0 }, 6: { x: 0, y: Math.PI }, 3: { x: 0, y: -Math.PI / 2 }, 4: { x: 0, y: Math.PI / 2 }, 5: { x: Math.PI / 2, y: 0 }, 2: { x: -Math.PI / 2, y: 0 } };
+
+    function createRoundedDiceGeometry(size = 1.48, radius = 0.28, smoothness = 6) {
+      const geo = new THREE.BoxGeometry(size, size, size, smoothness * 2, smoothness * 2, smoothness * 2);
+      const pos = geo.attributes.position; const v = new THREE.Vector3(); const innerHalf = size / 2 - radius;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        const clamped = new THREE.Vector3(Math.max(-innerHalf, Math.min(innerHalf, v.x)), Math.max(-innerHalf, Math.min(innerHalf, v.y)), Math.max(-innerHalf, Math.min(innerHalf, v.z)));
+        const delta = v.clone().sub(clamped);
+        if (delta.lengthSq() > 0) { delta.normalize().multiplyScalar(radius); v.copy(clamped).add(delta); pos.setXYZ(i, v.x, v.y, v.z); }
+      }
+      geo.computeVertexNormals(); return geo;
+    }
+
+    function createDiceFaceTexture(faceNum) {
+      const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256; const ctx = canvas.getContext('2d');
+      const bgGrad = ctx.createRadialGradient(105, 95, 16, 128, 128, 185); bgGrad.addColorStop(0, '#ffffff'); bgGrad.addColorStop(0.65, '#f6f3eb'); bgGrad.addColorStop(1, '#e4ddd0');
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 246, 246);
+      const pips = PIP_COORDS[faceNum] || []; const baseRadius = faceNum === 1 ? 31 : 21;
+      pips.forEach(([nx, ny]) => {
+        const cx = nx * 256; const cy = ny * 256;
+        ctx.beginPath(); ctx.arc(cx, cy + 2.5, baseRadius, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'; ctx.fill();
+        const pipGrad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, baseRadius);
+        if (faceNum === 1) { pipGrad.addColorStop(0, '#ef4444'); pipGrad.addColorStop(1, '#991b1b'); }
+        else if (faceNum === 4) { pipGrad.addColorStop(0, '#dc2626'); pipGrad.addColorStop(1, '#881337'); }
+        else { pipGrad.addColorStop(0, '#334155'); pipGrad.addColorStop(1, '#0f172a'); }
+        ctx.beginPath(); ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2); ctx.fillStyle = pipGrad; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, baseRadius - 1, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = 2.5; ctx.stroke();
+      });
+      const tex = new THREE.CanvasTexture(canvas); tex.anisotropy = 4; return tex;
+    }
+
+    let sharedDiceGeo = null; let sharedDiceMaterials = null; const dieRendererPool = {};
+    function getSharedDiceAssets() {
+      if (!sharedDiceGeo) {
+        sharedDiceGeo = createRoundedDiceGeometry(1.48, 0.28, 5);
+        sharedDiceMaterials = [3, 4, 5, 2, 1, 6].map(num => new THREE.MeshStandardMaterial({ map: createDiceFaceTexture(num), roughness: 0.26, metalness: 0.04 }));
+      }
+      return { geo: sharedDiceGeo, materials: sharedDiceMaterials };
+    }
+
+    function getPooledDiceRenderer(dieId) {
+      if (!dieRendererPool[dieId]) {
+        const { geo, materials } = getSharedDiceAssets();
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20); camera.position.set(0, 0, 4.25);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(88, 88, false);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.82));
+        const keyLight = new THREE.DirectionalLight(0xfffdf8, 0.72); keyLight.position.set(2.5, 3.8, 4.5); scene.add(keyLight);
+        const rimLight = new THREE.DirectionalLight(0xfef3c7, 0.28); rimLight.position.set(-3, -2.5, 2); scene.add(rimLight);
+        const mesh = new THREE.Mesh(geo, materials); scene.add(mesh);
+        dieRendererPool[dieId] = { scene, camera, renderer, mesh, rafId: null };
+      }
+      return dieRendererPool[dieId];
+    }
+
+    function createDieElement(die, rollParams = null) {
+      const stage = document.createElement('div');
+      const isJustMoved = state.lastMovedDieId === die.id && !rollParams;
+      const isInteractionLocked = state.isRolling || state.isCpuThinking || state.gameOver;
+      stage.className = `die-stage ${die.kept ? 'kept' : ''} ${rollParams ? 'is-rolling' : ''} ${isJustMoved ? 'just-moved' : ''} ${isInteractionLocked ? 'disabled' : ''}`;
+      stage.dataset.dieId = die.id;
+
+      const shadow = document.createElement('div'); shadow.className = 'die-shadow'; stage.appendChild(shadow);
+      const canvasWrap = document.createElement('div'); canvasWrap.className = 'die-canvas-wrap'; stage.appendChild(canvasWrap);
+      const targetRad = FACE_TARGET_RADIANS[die.value] || { x: 0, y: 0 };
+      const instance = getPooledDiceRenderer(die.id);
+      if (instance.rafId) { cancelAnimationFrame(instance.rafId); instance.rafId = null; }
+      canvasWrap.appendChild(instance.renderer.domElement);
+
+      if (rollParams) {
+        stage.style.setProperty('--start-x', `${rollParams.startX}px`); stage.style.setProperty('--start-y', `${rollParams.startY}px`);
+        stage.style.setProperty('--roll-dur', `${rollParams.duration}ms`); stage.style.setProperty('--tilt-z', `${die.tiltZ}deg`);
+        const startX = targetRad.x + (rollParams.extraSpinX * Math.PI) / 180; const startY = targetRad.y + (rollParams.extraSpinY * Math.PI) / 180; const startZ = (rollParams.extraSpinZ * Math.PI) / 180;
+        const startTime = performance.now(); const dur = rollParams.duration;
+        const animateRoll = (now) => {
+          const elapsed = now - startTime; const t = Math.min(1, elapsed / dur); const ease = 1 - Math.pow(1 - t, 5);
+          instance.mesh.rotation.x = startX + (targetRad.x - startX) * ease; instance.mesh.rotation.y = startY + (targetRad.y - startY) * ease; instance.mesh.rotation.z = startZ * (1 - ease);
+          instance.renderer.render(instance.scene, instance.camera);
+          if (t < 1) instance.rafId = requestAnimationFrame(animateRoll);
+          else { instance.mesh.rotation.set(targetRad.x, targetRad.y, 0); instance.renderer.render(instance.scene, instance.camera); instance.rafId = null; }
+        };
+        instance.mesh.rotation.set(startX, startY, startZ); instance.renderer.render(instance.scene, instance.camera);
+        instance.rafId = requestAnimationFrame(animateRoll);
+      } else {
+        const tilt = die.kept ? 0 : die.tiltZ; stage.style.setProperty('--tilt-z', `${tilt}deg`); stage.style.transform = `rotateZ(${tilt}deg)`;
+        instance.mesh.rotation.set(targetRad.x, targetRad.y, 0); instance.renderer.render(instance.scene, instance.camera);
+      }
+      stage.addEventListener('click', () => handleToggleKeep(die.id));
+      return stage;
+    }
+
+    function renderHeaderDice(isRolling, duration = 1100) {
+      const container = document.getElementById('headerDiceContainer'); if (!container) return;
+      container.innerHTML = '';
+      const targetValue = state.rollsLeft > 0 ? state.rollsLeft : 6;
+      const dieObj = { id: 'header', value: targetValue, kept: false, tiltZ: 0 };
+      let dieEl;
+      if (isRolling) {
+        const rollParams = { startX: 0, startY: -30, duration: duration, extraSpinX: 720 * (Math.random() > 0.5 ? 1 : -1), extraSpinY: 720 * (Math.random() > 0.5 ? 1 : -1), extraSpinZ: 180 };
+        dieEl = createDieElement(dieObj, rollParams);
+      } else {
+        dieEl = createDieElement(dieObj, null);
+      }
+      const wrapper = document.createElement('div'); wrapper.style.transform = 'scale(0.6)'; wrapper.appendChild(dieEl);
+      container.appendChild(wrapper);
+    }
+
+    function initNewGame(newMode = state.mode) {
+      state.mode = newMode; state.currentPlayer = 0; state.round = 1; state.gameOver = false; state.isRolling = false; state.isCpuThinking = false; state.lastScoredCell = null; state.pinnedTooltipId = null;
+      state.players[0].scores = {}; state.players[1].scores = {};
+      if (newMode === 'cpu') { state.players[1].name = 'CPU (AI)'; state.players[1].badge = 'AI'; dom.currentModeLabel.textContent = 'VS CPU'; }
+      else if (newMode === '1p') { state.players[1].name = '-'; state.players[1].badge = '-'; dom.currentModeLabel.textContent = '1인 연습'; }
+      else { if (state.players[1].name === 'CPU (AI)' || state.players[1].name === '-') state.players[1].name = '플레이어 2'; state.players[1].badge = '2P'; dom.currentModeLabel.textContent = '2인 대전'; }
+      resetTurnDice(); renderAll();
+    }
+
+    function resetTurnDice() {
+      state.rollsLeft = 3; state.lastMovedDieId = null;
+      state.dice.forEach(d => { d.value = 0; d.kept = false; d.keepSlot = -1; d.tiltZ = 0; });
+      renderHeaderDice(false);
+    }
+
+    function rollDice() {
+      if (state.isRolling || state.isCpuThinking || state.gameOver || state.rollsLeft <= 0) return;
+      const unkeptDice = state.dice.filter(d => !d.kept);
+      if (unkeptDice.length === 0) { showCallout('모든 주사위가 고정 슬롯에 있습니다!', 'bg-amber-600'); return; }
+      state.isRolling = true; state.lastMovedDieId = null; state.rollsLeft--;
+
+      const rollConfigs = {}; const soundOffsets = []; let maxDuration = 1150;
+      unkeptDice.forEach((d, idx) => {
+        d.value = Math.floor(Math.random() * 6) + 1; d.tiltZ = Math.round((Math.random() * 14 - 7) * 10) / 10;
+        const duration = 1100 + idx * 80 + Math.floor(Math.random() * 60); if (duration > maxDuration) maxDuration = duration;
+        soundOffsets.push(Math.max(0.08, (duration * 0.56) / 1000));
+        rollConfigs[d.id] = { startX: -85 - idx * 14 + (Math.random() * 22 - 11), startY: 32 + (Math.random() * 30 - 15), duration, extraSpinX: (Math.floor(Math.random() * 2) + 3) * 360 * (Math.random() > 0.5 ? 1 : -1), extraSpinY: (Math.floor(Math.random() * 2) + 3) * 360 * (Math.random() > 0.5 ? 1 : -1), extraSpinZ: (Math.floor(Math.random() * 2) + 1) * 180 * (Math.random() > 0.5 ? 1 : -1) };
+      });
+
+      sfx.playRoll(soundOffsets); renderDiceArea(rollConfigs); renderHeaderDice(true, maxDuration); renderControls(); renderScorecard();
+      setTimeout(() => { state.isRolling = false; checkSpecialHandCallout(); renderAll(); }, maxDuration + 60);
+    }
+
+    function handleToggleKeep(dieId) {
+      if (state.isRolling || state.isCpuThinking || state.gameOver || state.rollsLeft === 3 || state.rollsLeft === 0) return;
+      const die = state.dice.find(d => d.id === dieId); if (!die || die.value === 0) return;
+      if (!die.kept) {
+        const usedSlots = new Set(state.dice.filter(d => d.kept).map(d => d.keepSlot)); let freeSlot = 0;
+        while (usedSlots.has(freeSlot) && freeSlot < 5) freeSlot++;
+        die.kept = true; die.keepSlot = freeSlot; sfx.playKeep(true);
+      } else { die.kept = false; die.keepSlot = -1; die.tiltZ = Math.round((Math.random() * 12 - 6) * 10) / 10; sfx.playKeep(false); }
+      state.lastMovedDieId = die.id; renderDiceArea(null); renderControls();
+    }
+
+    function checkSpecialHandCallout() {
+      const vals = state.dice.map(d => d.value);
+      const scores = state.players[state.currentPlayer].scores;
+      if (calculateCategoryScore('yacht', vals) > 0 && scores['yacht'] === undefined) { sfx.playFanfare(); showCallout('YACHT! (요트 달성)', 'bg-rose-600'); }
+      else if (calculateCategoryScore('largeStraight', vals) > 0 && scores['largeStraight'] === undefined) showCallout('L. STRAIGHT!', 'bg-indigo-600');
+      else if (calculateCategoryScore('fullHouse', vals) > 0 && scores['fullHouse'] === undefined) showCallout('FULL HOUSE!', 'bg-emerald-600');
+      else if (calculateCategoryScore('smallStraight', vals) > 0 && scores['smallStraight'] === undefined) showCallout('S. STRAIGHT!', 'bg-sky-600');
+      else if (calculateCategoryScore('fourKind', vals) > 0 && scores['fourKind'] === undefined) showCallout('4 DICE!', 'bg-amber-600');
+    }
+
+    function showCallout(text, bgClass) { dom.calloutContainer.innerHTML = `<div class="callout-banner ${bgClass} text-white font-black text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-xl border-2 border-white whitespace-nowrap">${text}</div>`; }
+
+    function selectCategoryScore(categoryId) {
+      if (state.isRolling || state.isCpuThinking || state.gameOver || state.rollsLeft === 3) return;
+      const player = state.players[state.currentPlayer]; if (player.scores[categoryId] !== undefined) return;
+      const vals = state.dice.map(d => d.value); const earned = calculateCategoryScore(categoryId, vals);
+      player.scores[categoryId] = earned; state.lastScoredCell = { playerIdx: state.currentPlayer, categoryId };
+      state.pinnedTooltipId = null; dom.categoryTooltip.classList.add('hidden');
+      if (categoryId === 'yacht' && earned === 50) sfx.playFanfare(); else sfx.playScoreRecord();
+      advanceTurn();
+    }
+
+    function advanceTurn() {
+      if (state.mode === '1p') { if (state.round >= 12) { finishGame(); return; } state.round++; }
+      else { if (state.currentPlayer === 0) { state.currentPlayer = 1; resetTurnDice(); renderAll(); if (state.mode === 'cpu') runCpuTurn(); return; } else { if (state.round >= 12) { finishGame(); return; } state.round++; state.currentPlayer = 0; } }
+      resetTurnDice(); renderAll();
+    }
+
+    function runCpuTurn() {
+      state.isCpuThinking = true; renderAll(); const cpuScores = state.players[1].scores;
+      const stepRoll = (rollAttempt) => {
+        if (state.gameOver) return;
+        const unkept = state.dice.filter(d => !d.kept); let maxDuration = 1150;
+        if (unkept.length > 0 && state.rollsLeft > 0) {
+          state.isRolling = true; state.rollsLeft--; state.lastMovedDieId = null;
+          const rollConfigs = {}; const soundOffsets = [];
+          unkept.forEach((d, idx) => {
+            d.value = Math.floor(Math.random() * 6) + 1; d.tiltZ = Math.round((Math.random() * 14 - 7) * 10) / 10;
+            const duration = 1100 + idx * 80; if (duration > maxDuration) maxDuration = duration;
+            soundOffsets.push((duration * 0.56) / 1000);
+            rollConfigs[d.id] = { startX: -85 - idx * 12, startY: 30 + (Math.random() * 26 - 13), duration, extraSpinX: 1080 * (Math.random() > 0.5 ? 1 : -1), extraSpinY: 1080 * (Math.random() > 0.5 ? 1 : -1), extraSpinZ: 180 };
+          });
+          sfx.playRoll(soundOffsets); renderDiceArea(rollConfigs); renderHeaderDice(true, maxDuration); renderControls();
+        }
+        setTimeout(() => {
+          state.isRolling = false; const vals = state.dice.map(d => d.value);
+          if (rollAttempt >= 3 || (calculateCategoryScore('yacht', vals) === 50 && cpuScores['yacht'] === undefined) || (calculateCategoryScore('largeStraight', vals) === 30 && cpuScores['largeStraight'] === undefined)) {
+            const bestCat = chooseBestCategoryForCpu(vals, cpuScores); state.isCpuThinking = false; selectCategoryScore(bestCat); return;
+          }
+          decideCpuKeeps(vals, cpuScores); renderDiceArea(null); setTimeout(() => stepRoll(rollAttempt + 1), 650);
+        }, maxDuration + 180);
+      };
+      setTimeout(() => stepRoll(1), 500);
+    }
+
+    function decideCpuKeeps(vals, cpuScores) {
+      state.dice.forEach(d => { d.kept = false; d.keepSlot = -1; });
+      const counts = [0, 0, 0, 0, 0, 0, 0]; vals.forEach(v => counts[v]++); let maxCount = 0; let targetFace = 6;
+      for (let face = 6; face >= 1; face--) { if (counts[face] > maxCount) { maxCount = counts[face]; targetFace = face; } }
+      const uniqueSorted = [...new Set(vals)].sort((a, b) => a - b);
+      if (maxCount <= 2 && uniqueSorted.length >= 4 && (cpuScores['largeStraight'] === undefined || cpuScores['smallStraight'] === undefined)) {
+        const keptFaces = new Set(); let slot = 0;
+        state.dice.forEach(d => { if (!keptFaces.has(d.value)) { keptFaces.add(d.value); d.kept = true; d.keepSlot = slot++; } }); return;
+      }
+      if (maxCount >= 2) { let slot = 0; state.dice.forEach(d => { if (d.value === targetFace) { d.kept = true; d.keepSlot = slot++; } }); }
+      else { let slot = 0; state.dice.forEach(d => { if (d.value >= 5) { d.kept = true; d.keepSlot = slot++; } }); }
+    }
+
+    function chooseBestCategoryForCpu(vals, cpuScores) {
+      const available = CATEGORIES.filter(c => cpuScores[c.id] === undefined);
+      let bestCat = available[0].id; let bestWeightedScore = -999;
+      available.forEach(cat => {
+        const raw = calculateCategoryScore(cat.id, vals); let weight = raw;
+        if (UPPER_IDS.includes(cat.id)) { if (raw >= (UPPER_IDS.indexOf(cat.id) + 1) * 3) weight += 12; }
+        if (cat.id === 'choice' && raw < 20) weight -= 10;
+        if (raw === 0) { weight = cat.id === 'yacht' ? -5 : (cat.id === 'ones' ? -6 : (cat.id === 'largeStraight' ? -8 : -15)); }
+        if (weight > bestWeightedScore) { bestWeightedScore = weight; bestCat = cat.id; }
+      });
+      return bestCat;
+    }
+
+    function getPlayerSummary(playerIdx) {
+      const scores = state.players[playerIdx].scores; let upperSum = 0;
+      UPPER_IDS.forEach(id => { if (typeof scores[id] === 'number') upperSum += scores[id]; });
+      const bonus = upperSum >= BONUS_THRESHOLD ? BONUS_POINTS : 0; let lowerSum = 0;
+      CATEGORIES.filter(c => c.section === 'lower').forEach(c => { if (typeof scores[c.id] === 'number') lowerSum += scores[c.id]; });
+      return { upperSum, bonus, lowerSum, total: upperSum + bonus + lowerSum };
+    }
+
+    function finishGame() {
+      state.gameOver = true; renderAll(); sfx.playFanfare();
+      const p1Sum = getPlayerSummary(0); const p2Sum = getPlayerSummary(1);
+      if (state.mode === '1p') {
+        dom.resultTrophy.textContent = 'RECORD'; dom.resultHeadline.textContent = `${state.players[0].name} 기록 달성`; dom.resultSubtext.textContent = `최종 총합 득점 ${p1Sum.total}점을 획득했습니다.`;
+        dom.resultScoresBox.className = 'grid grid-cols-1 gap-3 mb-6';
+        dom.resultScoresBox.innerHTML = `<div class="p-4 rounded-2xl bg-blue-50 border-2 border-[#1e3a8a]"><div class="text-xs font-black text-[#1e3a8a]">1P · ${state.players[0].name}</div><div class="font-num font-black text-4xl text-slate-900 mt-1">${p1Sum.total}<span class="text-base ml-1">점</span></div><div class="text-xs text-slate-500 mt-1">상단 보너스: ${p1Sum.bonus > 0 ? '+35점 달성' : '미달성'}</div></div>`;
+      } else {
+        dom.resultScoresBox.className = 'grid grid-cols-2 gap-3 mb-6';
+        let winnerText = '무승부입니다.'; if (p1Sum.total > p2Sum.total) winnerText = `1P (${state.players[0].name}) 승리!`; else if (p2Sum.total > p1Sum.total) winnerText = `${state.players[1].badge} (${state.players[1].name}) 승리!`;
+        dom.resultHeadline.textContent = winnerText; dom.resultSubtext.textContent = '12턴의 모든 점수가 합산되었습니다.';
+        dom.resultScoresBox.innerHTML = `<div class="p-4 rounded-2xl bg-blue-50 border-2 ${p1Sum.total >= p2Sum.total ? 'border-[#1e3a8a] ring-2 ring-amber-400' : 'border-slate-200'}"><div class="text-xs font-black text-[#1e3a8a] truncate">1P · ${state.players[0].name}</div><div class="font-num font-black text-3xl sm:text-4xl text-slate-900 mt-1">${p1Sum.total}</div><div class="text-[11px] text-slate-500 mt-1">보너스 +${p1Sum.bonus}</div></div><div class="p-4 rounded-2xl bg-rose-50 border-2 ${p2Sum.total >= p1Sum.total ? 'border-[#e11d48] ring-2 ring-amber-400' : 'border-slate-200'}"><div class="text-xs font-black text-[#e11d48] truncate">${state.players[1].badge} · ${state.players[1].name}</div><div class="font-num font-black text-3xl sm:text-4xl text-slate-900 mt-1">${p2Sum.total}</div><div class="text-[11px] text-slate-500 mt-1">보너스 +${p2Sum.bonus}</div></div>`;
+      }
+      dom.resultModal.classList.remove('hidden'); dom.resultModal.classList.add('flex');
+    }
+
+    function renderAll() { renderTurnHeader(); renderDiceArea(null); renderControls(); renderScorecard(); }
+
+    function renderTurnHeader() {
+      const pIdx = state.currentPlayer; const pObj = state.players[pIdx];
+      dom.roundCurrent.textContent = state.round; dom.rollsLeftNumber.textContent = state.rollsLeft;
+      dom.trayPlayerBadge.textContent = pObj.badge; dom.trayPlayerBadge.style.backgroundColor = pObj.color;
+      dom.p1HeaderName.textContent = state.players[0].name; dom.p2HeaderName.textContent = state.mode === '1p' ? '—' : state.players[1].name;
+      dom.p2BadgeCircle.textContent = state.players[1].badge;
+      if (pIdx === 0) { dom.p1ColHeader.className = 'h-full px-1 flex flex-col items-center justify-center border-r border-slate-400 bg-blue-100/80 transition-colors min-w-0'; dom.p1BadgeCircle.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#1e3a8a] text-white font-num font-black text-xs sm:text-sm flex items-center justify-center border-2 border-yellow-300 ring-2 ring-[#1e3a8a] shadow-md'; dom.p2ColHeader.className = 'h-full px-1 flex flex-col items-center justify-center opacity-50 transition-colors min-w-0'; dom.p2BadgeCircle.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#e11d48] text-white font-num font-black text-xs sm:text-sm flex items-center justify-center border-2 border-white shadow'; }
+      else { dom.p1ColHeader.className = 'h-full px-1 flex flex-col items-center justify-center border-r border-slate-400 opacity-50 transition-colors min-w-0'; dom.p1BadgeCircle.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#1e3a8a] text-white font-num font-black text-xs sm:text-sm flex items-center justify-center border-2 border-white shadow'; dom.p2ColHeader.className = 'h-full px-1 flex flex-col items-center justify-center bg-rose-100/80 transition-colors min-w-0'; dom.p2BadgeCircle.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#e11d48] text-white font-num font-black text-xs sm:text-sm flex items-center justify-center border-2 border-yellow-300 ring-2 ring-[#e11d48] shadow-md'; }
+      if (!state.isRolling) renderHeaderDice(false);
+    }
+
+    function renderDiceArea(rollConfigs) {
+      const slotEls = dom.keepSlotsContainer.querySelectorAll('.tray-keep-slot');
+      slotEls.forEach(slot => { slot.innerHTML = ''; slot.classList.remove('has-die'); });
+      dom.activeDiceContainer.innerHTML = '';
+      const hasStartedRoll = state.rollsLeft < 3; dom.arenaPlaceholder.style.display = hasStartedRoll ? 'none' : 'flex';
+      if (!hasStartedRoll) return;
+
+      const unkeptDice = [];
+      state.dice.forEach(die => {
+        if (die.kept && die.keepSlot >= 0 && die.keepSlot < 5) {
+          const dieEl = createDieElement(die, null);
+          slotEls[die.keepSlot].appendChild(dieEl);
+          slotEls[die.keepSlot].classList.add('has-die');
+        } else {
+          unkeptDice.push(die);
+        }
+      });
+
+      const topRow = document.createElement('div');
+      topRow.className = 'flex items-center justify-center gap-3 sm:gap-5 w-full';
+      const bottomRow = document.createElement('div');
+      bottomRow.className = 'flex items-center justify-center gap-3 sm:gap-5 w-full';
+
+      unkeptDice.forEach((die, idx) => {
+        const params = rollConfigs ? rollConfigs[die.id] : null;
+        const dieEl = createDieElement(die, params);
+        if (idx < 3) {
+          topRow.appendChild(dieEl);
+        } else {
+          bottomRow.appendChild(dieEl);
+        }
+      });
+
+      dom.activeDiceContainer.appendChild(topRow);
+      if (bottomRow.children.length > 0) {
+        dom.activeDiceContainer.appendChild(bottomRow);
+      }
+    }
+
+    function renderControls() {
+      const canRoll = !state.isRolling && !state.isCpuThinking && !state.gameOver && state.rollsLeft > 0;
+      dom.btnRollDice.disabled = !canRoll;
+      dom.btnRollDice.innerHTML = state.rollsLeft === 3 ? `<span>주사위 굴리기</span>` : (state.rollsLeft > 0 ? `<span>다시 굴리기 (${state.rollsLeft}번)</span>` : `<span>점수표에서 선택</span>`);
+      dom.assistStatusText.textContent = state.assistEnabled ? 'ON' : 'OFF';
+      dom.assistStatusText.className = state.assistEnabled ? 'text-yellow-300 ml-0.5' : 'text-slate-400 ml-0.5';
+    }
+
+    function getRecommendedCategoryId(diceVals) {
+      if (!state.assistEnabled || state.rollsLeft === 3) return null;
+      const available = CATEGORIES.filter(c => state.players[state.currentPlayer].scores[c.id] === undefined);
+      if (available.length === 0) return null;
+      let bestId = null, bestScore = 0;
+      available.forEach(cat => { const sc = calculateCategoryScore(cat.id, diceVals); if (sc > bestScore) { bestScore = sc; bestId = cat.id; } });
+      return bestScore > 0 ? bestId : null;
+    }
+
+    function showTooltip(catId, triggerEl) {
+      const pIdx = state.currentPlayer;
+      if (state.players[pIdx].scores[catId] !== undefined) return;
+
+      const cat = CATEGORIES.find(c => c.id === catId);
+      if (!cat) return;
+      
+      dom.categoryTooltip.textContent = cat.tooltip;
+      dom.categoryTooltip.classList.remove('hidden');
+
+      const rowEl = triggerEl.closest('.score-grid-3');
+      const iconEl = rowEl.querySelector('svg');
+
+      if (iconEl) {
+        const wrapperRect = dom.categoryTooltip.parentElement.getBoundingClientRect();
+        const iconRect = iconEl.getBoundingClientRect();
+        const iconCenterX = iconRect.left + iconRect.width / 2;
+        const tooltipLeft = iconCenterX - wrapperRect.left - 26;
+        const tooltipTop = iconRect.top - wrapperRect.top - dom.categoryTooltip.offsetHeight - 8;
+
+        dom.categoryTooltip.style.position = 'absolute';
+        dom.categoryTooltip.style.left = `${Math.max(4, tooltipLeft)}px`;
+        dom.categoryTooltip.style.top = `${tooltipTop}px`;
+        dom.categoryTooltip.style.marginLeft = '0px';
+        dom.categoryTooltip.style.marginTop = '0px';
+        dom.categoryTooltip.style.zIndex = '50';
+      }
+    }
+
+    function renderScorecard() {
+      const prevScrollTop = dom.scorecardBody.scrollTop; const vals = state.dice.map(d => d.value); const hasRolled = state.rollsLeft < 3;
+      const p1Summary = getPlayerSummary(0); const p2Summary = getPlayerSummary(1); const recommendedCatId = getRecommendedCategoryId(vals);
+      dom.p1TotalDisplay.textContent = p1Summary.total; dom.p2TotalDisplay.textContent = state.mode === '1p' ? '—' : p2Summary.total;
+      
+      let html = '';
+      CATEGORIES.filter(c => c.section === 'upper').forEach(cat => { html += buildCategoryRowHtml(cat, vals, hasRolled, recommendedCatId); });
+      html += `<div class="score-grid-3 bg-[#3f3f46] text-white border-y-2 border-slate-800 flex-1 min-h-0"><div class="h-full flex flex-col justify-center px-1.5 sm:px-2 border-r border-slate-500 leading-tight min-w-0"><div class="text-[10px] sm:text-[11px] font-bold text-slate-200 truncate">소계</div><div class="text-[10px] sm:text-xs font-black text-white truncate">보너스+35</div></div><div class="h-full flex items-center justify-center border-r border-slate-500 font-num font-extrabold text-xs sm:text-sm min-w-0 ${p1Summary.bonus > 0 ? 'text-yellow-300' : 'text-slate-200'}">${p1Summary.bonus > 0 ? '+35' : `${p1Summary.upperSum}/63`}</div><div class="h-full flex items-center justify-center font-num font-extrabold text-xs sm:text-sm min-w-0 ${p2Summary.bonus > 0 ? 'text-yellow-300' : 'text-slate-200'}">${state.mode === '1p' ? '—' : (p2Summary.bonus > 0 ? '+35' : `${p2Summary.upperSum}/63`)}</div></div><div class="px-2 min-h-[20px] flex items-center bg-slate-200 text-[10px] sm:text-[11px] font-bold text-slate-700 border-b border-slate-400 shrink-0 truncate">에이스~식스 합 63 이상시 보너스</div>`;
+      CATEGORIES.filter(c => c.section === 'lower').forEach(cat => { html += buildCategoryRowHtml(cat, vals, hasRolled, recommendedCatId); });
+      
+      dom.scorecardBody.innerHTML = html; dom.scorecardBody.scrollTop = prevScrollTop;
+
+      dom.scorecardBody.querySelectorAll('[data-tooltip-trigger]').forEach(trigger => {
+        const catId = trigger.dataset.tooltipTrigger;
+        trigger.addEventListener('mouseenter', () => {
+          if (state.pinnedTooltipId) return;
+          showTooltip(catId, trigger);
+        });
+        trigger.addEventListener('mouseleave', () => {
+          if (state.pinnedTooltipId) return;
+          dom.categoryTooltip.classList.add('hidden');
+        });
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.pinnedTooltipId === catId) {
+            state.pinnedTooltipId = null;
+            dom.categoryTooltip.classList.add('hidden');
+          } else {
+            state.pinnedTooltipId = catId;
+            showTooltip(catId, trigger);
+          }
+        });
+      });
+
+      dom.scorecardBody.querySelectorAll('[data-pick-cat]').forEach(cell => { cell.addEventListener('click', () => { const catId = cell.dataset.pickCat; selectCategoryScore(catId); }); });
+    }
+
+    function buildCategoryRowHtml(cat, diceVals, hasRolled, recommendedCatId) {
+      const p1Val = state.players[0].scores[cat.id]; const p2Val = state.players[1].scores[cat.id];
+      const p1Cell = renderPlayerScoreCell(0, cat.id, p1Val, diceVals, hasRolled, recommendedCatId === cat.id);
+      const p2Cell = state.mode === '1p' ? `<div class="h-full flex items-center justify-center text-slate-300 font-num bg-white min-w-0">—</div>` : renderPlayerScoreCell(1, cat.id, p2Val, diceVals, hasRolled, recommendedCatId === cat.id);
+      
+      return `<div class="score-grid-3 flex-1 min-h-0 relative bg-white">
+        <div class="h-full px-1.5 sm:px-2 border-r border-slate-400 flex items-center gap-1.5 sm:gap-2 min-w-0 bg-white">
+          ${renderCategoryIconSvg(cat)}
+          <span data-tooltip-trigger="${cat.id}" class="font-extrabold text-slate-900 truncate cursor-pointer hover:text-teal-600 transition-colors inline-block">${cat.name}</span>
+        </div>
+        ${p1Cell}
+        ${p2Cell}
+      </div>`;
+    }
+
+    function renderPlayerScoreCell(playerIdx, catId, recordedScore, diceVals, hasRolled, isRecommended) {
+      const isCurrentTurn = state.currentPlayer === playerIdx && !state.gameOver;
+      const isLastRecorded = state.lastScoredCell && state.lastScoredCell.playerIdx === playerIdx && state.lastScoredCell.categoryId === catId;
+      const borderClass = playerIdx === 0 ? 'border-r border-slate-400' : '';
+      if (recordedScore !== undefined) {
+        const highlight = isLastRecorded ? 'cell-last-scored' : 'bg-white';
+        return `<div class="${borderClass} h-full flex items-center justify-center min-w-0 ${highlight}"><span class="font-num font-black text-sm sm:text-base leading-none ${recordedScore === 0 ? 'text-slate-400' : 'text-slate-900'}">${recordedScore}</span></div>`;
+      }
+      if (isCurrentTurn && hasRolled && !state.isRolling && !state.isCpuThinking) {
+        const preview = calculateCategoryScore(catId, diceVals);
+        const assistClass = isRecommended ? 'assist-recommended' : '';
+        const scoreTextColor = preview > 0 ? 'text-slate-500 hover:text-slate-900' : 'text-slate-300 hover:text-slate-500';
+        return `<div data-pick-cat="${catId}" class="${borderClass} h-full flex items-center justify-center min-w-0 preview-cell-clean ${assistClass}"><span class="font-num font-extrabold text-sm sm:text-base leading-none transition-colors ${scoreTextColor}">${preview}</span></div>`;
+      }
+      return `<div class="${borderClass} h-full flex items-center justify-center min-w-0 bg-white"><span class="text-slate-300 text-xs font-bold leading-none">&nbsp;</span></div>`;
+    }
+
+    dom.btnRollDice.addEventListener('click', rollDice);
+    dom.btnToggleAssist.addEventListener('click', () => { state.assistEnabled = !state.assistEnabled; renderControls(); renderScorecard(); });
+    dom.btnSoundToggle.addEventListener('click', () => { const on = sfx.toggle(); dom.btnSoundToggle.textContent = on ? '효과음 ON' : '효과음 OFF'; });
+    dom.btnModeModal.addEventListener('click', () => { if (state.isRolling || state.isCpuThinking) return; dom.modeModal.classList.remove('hidden'); dom.modeModal.classList.add('flex'); });
+    dom.btnCloseModeModal.addEventListener('click', () => { dom.modeModal.classList.add('hidden'); dom.modeModal.classList.remove('flex'); });
+    document.querySelectorAll('.mode-select-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const selectedMode = btn.dataset.mode; dom.modeModal.classList.add('hidden'); dom.modeModal.classList.remove('flex');
+        dom.resultModal.classList.add('hidden'); dom.resultModal.classList.remove('flex'); initNewGame(selectedMode);
+      });
+    });
+    dom.btnEditNames.addEventListener('click', () => {
+      if (state.isRolling || state.isCpuThinking) return;
+      dom.inputP1Name.value = state.players[0].name; dom.inputP2Name.value = state.players[1].name;
+      dom.p2NameInputGroup.style.display = state.mode === '1p' ? 'none' : 'block';
+      dom.nameModal.classList.remove('hidden'); dom.nameModal.classList.add('flex');
+    });
+    dom.btnCancelName.addEventListener('click', () => { dom.nameModal.classList.add('hidden'); dom.nameModal.classList.remove('flex'); });
+    dom.btnSaveName.addEventListener('click', () => {
+      const n1 = dom.inputP1Name.value.trim(); const n2 = dom.inputP2Name.value.trim();
+      if (n1) state.players[0].name = n1; if (n2 && state.mode !== '1p') state.players[1].name = n2;
+      dom.nameModal.classList.add('hidden'); dom.nameModal.classList.remove('flex'); renderAll();
+    });
+    dom.btnRules.addEventListener('click', () => { dom.rulesModal.classList.remove('hidden'); dom.rulesModal.classList.add('flex'); });
+    [dom.btnCloseRules, dom.btnCloseRulesTop].forEach(el => { el.addEventListener('click', () => { dom.rulesModal.classList.add('hidden'); dom.rulesModal.classList.remove('flex'); }); });
+    dom.btnPlayAgain.addEventListener('click', () => { dom.resultModal.classList.add('hidden'); dom.resultModal.classList.remove('flex'); initNewGame(state.mode); });
+    dom.btnResultChangeMode.addEventListener('click', () => { dom.resultModal.classList.add('hidden'); dom.resultModal.classList.remove('flex'); dom.modeModal.classList.remove('hidden'); dom.modeModal.classList.add('flex'); });
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); rollDice(); } });
+
+    window.onload = () => {
+      initNewGame('2p');
+      
+      document.addEventListener('click', (e) => {
+        if (state.pinnedTooltipId && !e.target.closest('#categoryTooltip') && !e.target.closest('[data-tooltip-trigger]')) {
+          state.pinnedTooltipId = null;
+          dom.categoryTooltip.classList.add('hidden');
+        }
+      });
+    };
+  </script>
+</body>
+</html>
