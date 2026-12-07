@@ -156,16 +156,27 @@
         isFetchingWords = true;
 
         try {
-            const response = await fetch('https://random-word-api.herokuapp.com/word?number=50');
+            // 랜덤 알파벳을 하나 뽑습니다.
+            const alphabet = "abcdefghijklmnopqrstuvwxyz";
+            const randomChar = alphabet[Math.floor(Math.random() * alphabet.length)];
+            
+            // 해당 알파벳이 포함된 '사전 등재 영단어'를 1000개 긁어옵니다. (길이, 난이도 제한 없음)
+            const response = await fetch(`https://api.datamuse.com/words?sp=*${randomChar}*&max=1000`);
             if (!response.ok) throw new Error('API 응답 실패');
             
-            const words = await response.json();
-            const validWords = words
-                .filter(w => /^[a-zA-Z]+$/.test(w))
-                .map(w => w.toUpperCase());
+            const wordsData = await response.json();
+            
+            const validWords = wordsData
+                .filter(item => {
+                    // 띄어쓰기나 기호가 없는 '순수 알파벳' 단어만 통과시킵니다.
+                    return /^[a-zA-Z]+$/.test(item.word);
+                })
+                .map(item => item.word.toUpperCase());
 
             if (validWords.length > 0) {
-                wordQueue.push(...validWords);
+                // 긁어온 단어들을 완전히 뒤죽박죽 섞은 뒤 50개만 뽑아서 게임에 넣습니다.
+                const shuffled = validWords.sort(() => Math.random() - 0.5);
+                wordQueue.push(...shuffled.slice(0, 50));
             } else {
                 throw new Error('유효한 단어 없음');
             }
@@ -177,7 +188,7 @@
             isFetchingWords = false;
         }
     }
-
+    
     async function fetchKoreanMeaning(word) {
         if (offlineDictionary[word]) return offlineDictionary[word];
         if (translationCache[word]) return translationCache[word];
