@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>모스_부호</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+        body, html {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #050505;
+            color: #e5e5e5;
+            touch-action: manipulation;
+        }
+
+        #scaleWrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: clamp(12px, 2vh, 24px);
+            overflow: hidden;
+        }
+        
+        .letter-container {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .active-letter {
+            border-bottom: 4px solid #3b82f6;
+            transform: scale(1.1);
+        }
+        
+        .completed-letter {
+            color: #10b981;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); color: #ef4444; }
+            40%, 80% { transform: translateX(5px); color: #ef4444; }
+        }
+        .error-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+    </style>
+</head>
+<body>
+
+<div id="scaleWrapper">
+    <!-- 배경 장식 -->
+    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at center, #111827 0%, #000000 100%); opacity: 0.8; z-index: -1;"></div>
+    <div class="absolute inset-0 pointer-events-none opacity-5" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, #fff 2px, #fff 4px); z-index: -1;"></div>
+
+    <a id="backBtn" href="index.html" style="z-index: 999;" class="absolute top-4 left-4 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 shadow-md transition duration-500">← 돌아가기</a>
+
+    <!-- 시작 화면 -->
+    <div id="startScreen" class="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50 backdrop-blur-sm transition-opacity duration-500 p-4">
+        <h1 class="text-3xl md:text-5xl font-bold text-emerald-400 mb-3 tracking-widest text-center">MORSE<br>ENGLISH</h1>
+        <p class="text-slate-400 mb-6 text-sm md:text-base text-center max-w-md">
+            <strong>A-Z 키, 스페이스바, 엔터키</strong>를 눌러 모스 부호를 타전하세요.<br>
+            짧게 누르면 점(·), 길게 누르면 선(—)입니다.<br>
+            (모바일 환경에서는 하단의 타전 버튼을 터치하세요)
+        </p>
+        <button id="startBtn" class="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded shadow-[0_0_15px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_0_25px_rgba(59,130,246,0.8)] border border-blue-400 text-sm md:text-base cursor-pointer">
+            START TRANSMISSION
+        </button>
+    </div>
+
+    <!-- 게임 화면 -->
+    <div id="gameScreen" class="w-full max-w-4xl flex flex-col items-center justify-between flex-1 opacity-0 transition-opacity duration-500 pointer-events-none py-2 my-auto">
+        
+        <!-- 상단 정보 -->
+        <div class="w-full flex flex-wrap justify-between items-center gap-2 mb-2 border-b border-slate-700 pb-2">
+            <div class="flex items-center gap-2">
+                <div class="text-slate-400 text-xs md:text-sm tracking-widest">PAPAGO SECURE</div>
+                <button id="titleBtn" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-lg border border-slate-600 shadow transition cursor-pointer">
+                    타이틀로
+                </button>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-blue-400 font-bold text-base md:text-xl">LENGTH: <span id="lengthDisplay">0</span></div>
+                <div class="text-emerald-400 font-bold text-base md:text-xl">SCORE: <span id="scoreDisplay">0</span></div>
+            </div>
+        </div>
+
+        <!-- 단어 뜻 및 면책 조항 표시 영역 (면책 조항 복구 완료) -->
+        <div class="flex flex-col items-center justify-center w-full mb-1">
+            <div id="meaningDisplay" class="text-slate-300 text-xs md:text-sm font-medium min-h-[20px] text-center tracking-widest w-full">파파고 번역 대기 중...</div>
+            <div class="text-slate-500 text-[10px] tracking-tight mt-0.5">번역은 정확하지 않을 수 있습니다. (파파고 API 연동됨)</div>
+        </div>
+
+        <!-- 단어 표시 영역 -->
+        <div id="wordDisplay" class="flex flex-wrap justify-center gap-2 md:gap-6 mb-2 min-h-[70px] md:min-h-[90px] items-center px-2">
+            <!-- 자바스크립트로 생성됨 -->
+        </div>
+
+        <!-- 사용자 입력 표시 -->
+        <div class="flex flex-col items-center mb-2 h-12 w-full">
+            <div class="text-slate-400 text-[10px] md:text-xs mb-1">CURRENT SIGNAL</div>
+            <div id="userInputDisplay" class="flex flex-row items-center justify-center gap-2 h-7 w-full min-w-[80px]">&nbsp;</div>
+        </div>
+
+        <!-- 타전 버튼 -->
+        <div class="w-full flex justify-center pb-1">
+            <button id="telegraphBtn" class="w-full max-w-sm py-4 md:py-6 bg-slate-800 text-slate-300 font-bold rounded-2xl shadow-[0_6px_0_#0f172a] active:shadow-[0_2px_0_#0f172a] active:translate-y-1 transition-all select-none border border-slate-600 flex flex-col items-center justify-center gap-2 touch-manipulation cursor-pointer">
+                <div class="w-12 h-12 md:w-16 md:h-16 rounded-full bg-slate-700 flex items-center justify-center border-[4px] border-slate-900 pointer-events-none">
+                    <div class="w-6 h-6 md:w-9 md:h-9 rounded-full bg-slate-600"></div>
+                </div>
+                <span class="tracking-widest font-mono text-xs md:text-sm">TAP OR HOLD (ANY KEY / SPACE)</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const morseCodeDict = {
+        'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
+        'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..',
+        'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.',
+        'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+        'Y': '-.--', 'Z': '--..'
+    };
+
+    const offlineDictionary = {
+        "APPLE": "사과", "BANANA": "바나나", "COMPUTER": "컴퓨터", "PROGRAM": "프로그램", "DEVELOPER": "개발자",
+        "KEYBOARD": "키보드", "MONITOR": "모니터", "NETWORK": "네트워크", "INTERNET": "인터넷", "시스템": "시스템"
+    };
+
+    let wordQueue = [];
+    let isFetchingWords = false;
+    const translationCache = {};
+
+    async function refillWordsQueue() {
+        if (isFetchingWords) return;
+        isFetchingWords = true;
+
+        try {
+            const response = await fetch('https://random-word-api.herokuapp.com/word?number=50');
+            if (!response.ok) throw new Error('API 응답 실패');
+            
+            const words = await response.json();
+            const validWords = words
+                .filter(w => /^[a-zA-Z]+$/.test(w))
+                .map(w => w.toUpperCase());
+
+            if (validWords.length > 0) {
+                wordQueue.push(...validWords);
+            } else {
+                throw new Error('유효한 단어 없음');
+            }
+        } catch (error) {
+            const offlineKeys = Object.keys(offlineDictionary);
+            const shuffled = [...offlineKeys].sort(() => Math.random() - 0.5);
+            wordQueue.push(...shuffled.slice(0, 30));
+        } finally {
+            isFetchingWords = false;
+        }
+    }
+
+    async function fetchKoreanMeaning(word) {
+        if (offlineDictionary[word]) return offlineDictionary[word];
+        if (translationCache[word]) return translationCache[word];
+
+        const lowerWord = word.toLowerCase();
+
+        try {
+            const response = await fetch('https://morse-code.integraldw1129.workers.dev', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: lowerWord })
+            });
+
+            const data = await response.json();
+            if (data.translatedText) {
+                translationCache[word] = data.translatedText;
+                return data.translatedText;
+            }
+        } catch (e) {
+            console.error('파파고 서버 연결 실패:', e);
+            if (offlineDictionary[word]) return offlineDictionary[word];
+        }
+
+        return "번역 결과 없음";
+    }
+
+    let audioContext = null;
+    let isGameActive = false;
+    let score = 0;
+    let currentWord = "";
+    let currentIndex = 0;
+    
+    let pressStartTime = 0;
+    let isPressing = false;
+    let currentInput = "";
+    let osc = null;
+    let gainNode = null;
+    
+    const WPM = 12; 
+    const UNIT_MS = 1200 / WPM; 
+    const DOT_DASH_THRESHOLD = UNIT_MS * 2; 
+
+    const startScreen = document.getElementById('startScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const startBtn = document.getElementById('startBtn');
+    const backBtn = document.getElementById('backBtn');
+    const titleBtn = document.getElementById('titleBtn');
+    const wordDisplay = document.getElementById('wordDisplay');
+    const meaningDisplay = document.getElementById('meaningDisplay');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const lengthDisplay = document.getElementById('lengthDisplay');
+    const userInputDisplay = document.getElementById('userInputDisplay');
+    const telegraphBtn = document.getElementById('telegraphBtn');
+
+    startBtn.addEventListener('click', async () => {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+
+        startBtn.innerText = "LOADING WORDS...";
+        await refillWordsQueue();
+        startBtn.innerText = "START TRANSMISSION";
+
+        startScreen.style.opacity = '0';
+        if (backBtn) {
+            backBtn.style.opacity = '0';
+            backBtn.style.pointerEvents = 'none';
+        }
+
+        setTimeout(() => {
+            startScreen.style.display = 'none';
+            if (backBtn) backBtn.style.display = 'none';
+            gameScreen.classList.remove('pointer-events-none');
+            gameScreen.style.opacity = '1';
+            startGame();
+        }, 500);
+    });
+
+    if (titleBtn) {
+        titleBtn.addEventListener('click', () => {
+            isGameActive = false;
+            if (isPressing) {
+                isPressing = false;
+                stopBeep();
+            }
+            currentPressedKey = null;
+
+            gameScreen.style.opacity = '0';
+            gameScreen.classList.add('pointer-events-none');
+
+            setTimeout(() => {
+                startScreen.style.display = 'flex';
+                if (backBtn) {
+                    backBtn.style.display = 'block';
+                }
+                void startScreen.offsetWidth;
+                startScreen.style.opacity = '1';
+                if (backBtn) {
+                    backBtn.style.opacity = '1';
+                    backBtn.style.pointerEvents = 'auto';
+                }
+            }, 500);
+        });
+    }
+
+    function startGame() {
+        score = 0;
+        scoreDisplay.innerText = score;
+        isGameActive = true;
+        loadNewWord();
+    }
+
+    async function loadNewWord() {
+        if (wordQueue.length < 5) {
+            refillWordsQueue();
+        }
+        
+        if (wordQueue.length === 0) {
+            await refillWordsQueue();
+        }
+
+        const targetWord = wordQueue.shift() || "ERROR";
+        currentWord = targetWord;
+        currentIndex = 0;
+        currentInput = "";
+        
+        if (lengthDisplay) {
+            lengthDisplay.innerText = currentWord.length;
+        }
+
+        updateUserInputDisplay();
+        renderWord();
+
+        if (meaningDisplay) {
+            meaningDisplay.innerText = "파파고 번역 중...";
+            const meaning = await fetchKoreanMeaning(targetWord);
+            if (currentWord === targetWord) {
+                meaningDisplay.innerText = meaning;
+            }
+        }
+    }
+
+    function renderWord() {
+        wordDisplay.innerHTML = "";
+        
+        const isSuperLong = currentWord.length > 10;
+        const containerClass = isSuperLong ? 'w-8 md:w-12' : 'w-10 md:w-14';
+        const textClass = isSuperLong ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl';
+
+        for (let i = 0; i < currentWord.length; i++) {
+            const char = currentWord[i];
+
+            const charContainer = document.createElement('div');
+            charContainer.id = `char-${i}`;
+            charContainer.className = `letter-container flex flex-col items-center justify-center ${containerClass} ${i === 0 ? 'active-letter text-white' : 'text-slate-600'}`;
+
+            const letterSpan = document.createElement('span');
+            letterSpan.className = `${textClass} font-bold mb-1`;
+            letterSpan.innerText = char;
+
+            charContainer.appendChild(letterSpan);
+            wordDisplay.appendChild(charContainer);
+        }
+    }
+
+    function updateUserInputDisplay() {
+        if (!userInputDisplay) return;
+        
+        userInputDisplay.innerHTML = '';
+        
+        if (!currentInput || currentInput.length === 0) {
+            userInputDisplay.innerHTML = '&nbsp;';
+            return;
+        }
+        
+        currentInput.split('').forEach(symbol => {
+            const el = document.createElement('div');
+            if (symbol === '.') {
+                el.className = 'w-3.5 h-3.5 rounded-full bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.8)]';
+            } else if (symbol === '-') {
+                el.className = 'w-10 h-3.5 rounded-full bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.8)]';
+            }
+            userInputDisplay.appendChild(el);
+        });
+    }
+
+    function startBeep() {
+        if (!audioContext) return;
+        osc = audioContext.createOscillator();
+        gainNode = audioContext.createGain();
+        
+        osc.type = 'sine';
+        osc.frequency.value = 700;
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+        gainNode.gain.linearRampToValueAtTime(1, audioContext.currentTime + 0.01);
+        
+        osc.start();
+    }
+
+    function stopBeep() {
+        if (!osc || !gainNode || !audioContext) return;
+        
+        gainNode.gain.setValueAtTime(gainNode.gain.value, audioContext.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.01);
+        
+        osc.stop(audioContext.currentTime + 0.01);
+        osc = null;
+        gainNode = null;
+    }
+
+    function playErrorSound() {
+        if (!audioContext) return;
+        const errOsc = audioContext.createOscillator();
+        const errGain = audioContext.createGain();
+        
+        errOsc.type = 'sawtooth';
+        errOsc.frequency.value = 150;
+        
+        errOsc.connect(errGain);
+        errGain.connect(audioContext.destination);
+        
+        errGain.gain.setValueAtTime(0.5, audioContext.currentTime);
+        errGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        errOsc.start();
+        errOsc.stop(audioContext.currentTime + 0.3);
+    }
+    
+    function showErrorVisual() {
+        currentInput = "";
+        updateUserInputDisplay();
+        playErrorSound();
+        
+        const currentEl = document.getElementById(`char-${currentIndex}`);
+        if (currentEl) {
+            currentEl.classList.remove('error-shake');
+            void currentEl.offsetWidth; 
+            currentEl.classList.add('error-shake');
+        }
+    }
+
+    let currentPressedKey = null;
+
+    function handlePressStart(e) {
+        if (!isGameActive || isPressing) return;
+        
+        if (e.type === 'keydown') {
+            if (!/^[a-zA-Z]$/.test(e.key) && e.code !== 'Space' && e.code !== 'Enter') return;
+            
+            currentPressedKey = e.code;
+            
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault(); 
+            }
+            
+            telegraphBtn.classList.add('translate-y-1', 'shadow-[0_2px_0_#0f172a]');
+            telegraphBtn.classList.remove('shadow-[0_6px_0_#0f172a]');
+        }
+        
+        isPressing = true;
+        pressStartTime = Date.now();
+        startBeep();
+    }
+
+    function handlePressEnd(e) {
+        if (!isGameActive || !isPressing) return;
+        
+        if (e.type === 'keyup') {
+            if (e.code !== currentPressedKey) return;
+            currentPressedKey = null;
+            
+            telegraphBtn.classList.remove('translate-y-1', 'shadow-[0_2px_0_#0f172a]');
+            telegraphBtn.classList.add('shadow-[0_6px_0_#0f172a]');
+        }
+        
+        isPressing = false;
+        stopBeep();
+        
+        const duration = Date.now() - pressStartTime;
+        const symbol = duration < DOT_DASH_THRESHOLD ? '.' : '-';
+        processInput(symbol);
+    }
+
+    function processInput(symbol) {
+        if (currentIndex >= currentWord.length) return;
+        
+        currentInput += symbol;
+        updateUserInputDisplay();
+        
+        const targetChar = currentWord[currentIndex];
+        const targetMorse = morseCodeDict[targetChar];
+        
+        if (!targetMorse) return;
+        
+        if (targetMorse === currentInput) {
+            currentInput = "";
+            setTimeout(() => updateUserInputDisplay(), 150);
+            
+            const currentEl = document.getElementById(`char-${currentIndex}`);
+            currentEl.classList.remove('active-letter');
+            currentEl.classList.add('completed-letter');
+            
+            currentIndex++;
+            
+            if (currentIndex < currentWord.length) {
+                const nextEl = document.getElementById(`char-${currentIndex}`);
+                nextEl.classList.remove('text-slate-600');
+                nextEl.classList.add('text-white', 'active-letter');
+            } else {
+                score += 10;
+                scoreDisplay.innerText = score;
+                
+                setTimeout(loadNewWord, 300);
+            }
+        } else if (!targetMorse.startsWith(currentInput)) {
+            showErrorVisual();
+        }
+    }
+
+    document.addEventListener('keydown', handlePressStart);
+    document.addEventListener('keyup', handlePressEnd);
+    
+    telegraphBtn.addEventListener('mousedown', handlePressStart);
+    telegraphBtn.addEventListener('mouseup', handlePressEnd);
+    telegraphBtn.addEventListener('mouseleave', (e) => { if (isPressing) handlePressEnd(e); });
+    
+    telegraphBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handlePressStart(e);
+    }, { passive: false });
+    
+    telegraphBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        handlePressEnd(e);
+    }, { passive: false });
+</script>
+</body>
+</html>
