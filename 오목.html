@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head>  <meta charset="UTF-8">  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">  <meta name="referrer" content="no-referrer">  <title>오목</title>  <link rel="manifest" href="manifest.json">  <link rel="apple-touch-icon" href="icon-192.png">  <meta name="theme-color" content="#E5B869">  <meta name="apple-mobile-web-app-capable" content="yes">  <meta name="apple-mobile-web-app-style" content="default">  <meta name="apple-mobile-web-app-title" content="오목">  <style>    * {      box-sizing: border-box;      margin: 0;      padding: 0;      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;      -webkit-tap-highlight-color: transparent !important;    }    body {      background: rgb(244, 245, 247);      color: rgb(31, 41, 55);      padding: 8px;      line-height: 1.4;    }    .wrap {      max-width: 600px;      margin: 0 auto;      display: flex;      flex-direction: column;      gap: 8px;    }    .card {      background: white;      border: 1px solid rgb(229, 231, 235);      border-radius: 10px;      padding: 10px;      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);    }    h1 {      font-size: 1.1rem;      margin-bottom: 6px;      display: flex;      align-items: center;      justify-content: space-between;      flex-wrap: wrap;      gap: 4px;    }    h2 {      font-size: 0.92rem;      margin-bottom: 6px;      color: rgb(17, 24, 39);      display: flex;      align-items: center;      justify-content: space-between;      flex-wrap: wrap;      gap: 4px;    }    .top-dl {      background: rgb(239, 246, 255);      border: 1px solid rgb(191, 219, 254);      padding: 8px 10px;      border-radius: 8px;      display: flex;      align-items: center;      justify-content: space-between;      gap: 8px;      margin-top: 8px;      font-size: 0.82rem;      font-weight: 600;      color: rgb(30, 64, 175);    }    .players-bar {      display: flex;      align-items: center;      justify-content: space-between;      gap: 6px;      background: rgb(249, 250, 251);      padding: 8px;      border-radius: 8px;      border: 1px solid rgb(229, 231, 235);      margin-bottom: 8px;      font-size: 0.85rem;      flex-wrap: wrap;    }    .players-bar.long-names {      display: grid;      grid-template-columns: auto 1fr;      grid-template-rows: auto auto;      align-items: center;      column-gap: 8px;      row-gap: 5px;    }    .players-bar.long-names #bBadge { grid-column: 1; grid-row: 1; justify-self: start; }    .players-bar.long-names #wBadge { grid-column: 1; grid-row: 2; justify-self: start; }    .players-bar.long-names #playerBtns { grid-column: 2; grid-row: 1 / span 2; justify-self: start; align-self: center; margin-left: min(114px, max(0px, calc(100% - 216px))); }    .badge {      display: inline-flex;      align-items: center;      gap: 4px;      font-weight: 700;      width: fit-content;      max-width: 100%;      padding: 4px 7px;      border-radius: 7px;      background: white;      border: 1.5px solid rgb(209, 213, 219);      color: rgb(31, 41, 55);      overflow: hidden;      text-overflow: ellipsis;      white-space: nowrap;      transition: all 0.2s ease;      line-height: 1;    }    .badge.active-turn {      background: linear-gradient(135deg, rgb(254, 243, 199), rgb(253, 230, 138));      border: 1.5px solid rgb(245, 158, 11);      color: rgb(146, 64, 14);      box-shadow: 0 1px 4px rgba(245, 158, 11, 0.25);    }    .player-btns {      display: inline-flex;      align-items: center;      gap: 4px;      flex-wrap: wrap;      padding: 3px 5px;      border-radius: 7px;      background: white;      border: 1px solid rgb(229, 231, 235);    }    .dot-b {      width: 17px;      height: 17px;      border-radius: 50%;      background: radial-gradient(circle at 35% 35%, #4b5563 0%, #1f2937 35%, #111827 85%, #000000 100%);      border: 1px solid rgba(255, 255, 255, 0.15);      display: inline-block;      flex-shrink: 0;    }    .dot-w {      width: 17px;      height: 17px;      border-radius: 50%;      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f9fafb 55%, #e5e7eb 85%, #9ca3af 100%);      border: 1px solid rgba(100, 100, 100, 0.35);      display: inline-block;      flex-shrink: 0;    }    .turn-pill {      padding: 3px 8px;      border-radius: 99px;      font-size: 0.78rem;      font-weight: 600;      background: rgb(219, 234, 254);      color: rgb(30, 64, 175);    }    .win-banner {      display: none;      background: linear-gradient(135deg, rgb(254, 243, 199), rgb(253, 230, 138));      border: 2px solid rgb(245, 158, 11);      color: rgb(146, 64, 14);      padding: 8px;      border-radius: 8px;      text-align: center;      font-weight: 800;      font-size: 0.98rem;      margin-bottom: 8px;    }    button {      cursor: pointer;      border: 1px solid rgb(209, 213, 219);      background: white;      color: rgb(31, 41, 55);      padding: 5px 9px;      border-radius: 6px;      font-size: 0.8rem;      font-weight: 600;      transition: all 0.15s ease;      touch-action: manipulation;      user-select: none;      -webkit-user-select: none;      outline: none;      -webkit-tap-highlight-color: transparent !important;    }    button:focus, button:active {      outline: none !important;      -webkit-tap-highlight-color: transparent !important;    }    button:disabled {      opacity: 0.4;      cursor: not-allowed;    }    .btn-pri {      background: rgb(37, 99, 235);      color: white;      border-color: rgb(37, 99, 235);    }    .btn-danger {      color: rgb(220, 38, 38);      border-color: rgb(254, 202, 202);      background: rgb(254, 242, 242);    }    .btn-copied {      background: rgb(5, 150, 105) !important;      color: white !important;      border-color: rgb(5, 150, 105) !important;    }    .btn-off {      background: rgb(243, 244, 246);      color: rgb(31, 41, 55);      border-color: rgb(209, 213, 219);    }    .btn-on {      background: rgb(37, 99, 235);      color: white;      border-color: rgb(37, 99, 235);    }    .btn-right {      margin-left: auto;    }    .board-box {      display: flex;      justify-content: center;      margin-top: 4px;      margin-bottom: 8px;      position: relative;    }    canvas {      background: rgb(220, 179, 92);      border-radius: 8px;      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);      max-width: calc(100vw - 32px);      width: 100%;      height: auto;      touch-action: pan-y !important;      user-select: none;      -webkit-user-select: none;      outline: none;      -webkit-tap-highlight-color: transparent !important;    }    .row {      display: flex;      gap: 6px;      align-items: stretch;    }    textarea {      flex: 1;      padding: 6px 8px;      border: 1px solid rgb(209, 213, 219);      border-radius: 6px;      font-size: 0.82rem;      outline: none;      resize: none;      -webkit-tap-highlight-color: transparent !important;    }    input[type="text"] {      padding: 5px 8px;      border: 1px solid rgb(209, 213, 219);      border-radius: 6px;      font-size: 0.8rem;      outline: none;      width: 100px;      -webkit-tap-highlight-color: transparent !important;    }    input[type="text"]:disabled {      background: rgb(229, 231, 235);      color: rgb(107, 114, 128);      cursor: not-allowed;    }    .status-panel {      margin-top: 8px;      background: rgb(249, 250, 251);      border: 1px solid rgb(229, 231, 235);      border-radius: 8px;      padding: 7px 10px;      display: flex;      flex-direction: column;      gap: 3px;    }    .status-header {      font-size: 0.76rem;      font-weight: 700;      color: rgb(107, 114, 128);    }    .status {      font-size: 0.82rem;      font-weight: 600;      min-height: 18px;      word-break: keep-all;      white-space: pre-wrap;      line-height: 1.5;    }    .err {      color: rgb(220, 38, 38);    }    .ok {      color: rgb(5, 150, 105);    }    .kibo {      height: 100px;      overflow-y: auto;      background: rgb(249, 250, 251);      border: 1px solid rgb(229, 231, 235);      border-radius: 6px;      padding: 6px;      font-family: monospace;      font-size: 0.8rem;      white-space: pre-wrap;    }    .p-grid {      display: flex;      flex-direction: column;      gap: 6px;    }    .p-card {      background: rgb(249, 250, 251);      border: 1px solid rgb(229, 231, 235);      border-radius: 6px;      padding: 6px;      display: flex;      flex-direction: column;      gap: 4px;    }    .p-card textarea {      height: 80px;      font-size: 0.76rem;      background: white;      resize: none;    }    .score {      display: flex;      gap: 8px;      margin-bottom: 4px;      font-size: 0.82rem;      font-weight: 700;      background: rgb(248, 250, 252);      padding: 5px 8px;      border-radius: 6px;      border: 1px solid rgb(229, 231, 235);      flex-wrap: wrap;    }    .h-list {      width: 100%;      max-height: 130px;      overflow-y: auto;      overflow-x: auto;      border: 1px solid rgb(229, 231, 235);      border-radius: 6px;    }    table {      border-collapse: collapse;      font-size: 0.76rem;      width: 100%;      table-layout: auto;    }    th, td {      padding: 3px 4px;      border-bottom: 1px solid rgb(229, 231, 235);      height: 24px;      white-space: nowrap;      text-align: center;      vertical-align: middle;    }    th {      background: rgb(249, 250, 251);    }    td button {      padding: 3px 6px;      font-size: 0.74rem;      border-radius: 5px;    }    .date-wrap {      display: inline-flex;      align-items: center;      justify-content: center;      gap: 4px;      vertical-align: middle;    }    .date-text {      line-height: 1;      display: inline-flex;      align-items: center;    }    td button.info-btn {      display: inline-flex;      align-items: center;      justify-content: center;      width: 15px;      height: 15px;      border-radius: 50%;      background: rgb(209, 213, 219);      color: white;      font-size: 10px;      font-weight: bold;      line-height: 1;      border: none;      cursor: pointer;      padding: 0;      margin: 0;      flex-shrink: 0;    }    td button.info-btn:hover {      background: rgb(37, 99, 235);    }    .replay-controls {      display: none;      background: rgb(254, 243, 199);      border: 1px solid rgb(252, 211, 77);      padding: 6px;      border-radius: 6px;      margin-bottom: 8px;      align-items: center;      justify-content: space-between;      gap: 4px;      flex-wrap: wrap;    }    .name-edit-box {      display: none;      background: rgb(243, 244, 246);      border: 1px solid rgb(209, 213, 219);      padding: 6px 8px;      border-radius: 6px;      margin-bottom: 8px;      flex-direction: column;      gap: 6px;      font-size: 0.8rem;    }    .ai-eval-panel {      display: none;      background: rgb(248, 250, 252);      border: 1px solid rgb(203, 213, 225);      border-radius: 8px;      padding: 8px 10px;      margin-bottom: 8px;      flex-direction: column;      gap: 6px;    }    .eval-header {      display: flex;      justify-content: space-between;      align-items: center;      font-size: 0.8rem;      font-weight: 700;      flex-wrap: wrap;      gap: 4px;    }    .eval-bar-wrap {      width: 100%;      height: 16px;      background: rgb(243, 244, 246);      border-radius: 99px;      overflow: hidden;      display: flex;      border: 1px solid rgb(156, 163, 175);    }    .eval-bar-b {      background: rgb(31, 41, 55);      color: white;      font-size: 0.68rem;      font-weight: 700;      display: flex;      align-items: center;      padding-left: 6px;      transition: width 0.25s ease;      white-space: nowrap;    }    .eval-bar-w {      background: rgb(255, 255, 255);      color: rgb(31, 41, 55);      font-size: 0.68rem;      font-weight: 700;      display: flex;      align-items: center;      justify-content: flex-end;      padding-right: 6px;      flex: 1;      white-space: nowrap;    }    .eval-bottom-row {      display: flex;      justify-content: space-between;      align-items: flex-end;      gap: 6px;      flex-wrap: wrap;    }    .rec-list {      display: flex;      gap: 4px;      flex-wrap: wrap;      align-items: center;      flex: 1;      min-width: 0;    }    .rec-chip {      font-size: 0.74rem;      padding: 3px 6px;      border-radius: 5px;      border: 1px solid rgb(191, 219, 254);      background: rgb(239, 246, 255);      color: rgb(30, 64, 175);      cursor: pointer;      font-weight: 600;      -webkit-tap-highlight-color: transparent !important;    }    .rec-chip.rank1 {      background: rgb(220, 252, 231);      border-color: rgb(134, 239, 172);      color: rgb(22, 101, 52);    }    .eval-meta {      font-size: 0.74rem;      color: rgb(75, 85, 99);      display: flex;      justify-content: space-between;      flex-wrap: wrap;      gap: 4px;    }    .custom-modal-overlay {      position: fixed;      top: 0;      left: 0;      right: 0;      bottom: 0;      background: rgba(0, 0, 0, 0.45);      display: flex;      align-items: center;      justify-content: center;      z-index: 10000;      padding: 16px;    }    .custom-modal-card {      background: white;      border-radius: 12px;      padding: 22px 24px 18px 24px;      max-width: 320px;      width: 100%;      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);      display: flex;      flex-direction: column;      gap: 18px;      animation: modalFadeIn 0.15s ease-out;      text-align: center;    }    @keyframes modalFadeIn {      from { transform: scale(0.94); opacity: 0; }      to { transform: scale(1); opacity: 1; }    }    .custom-modal-text {      font-size: 0.92rem;      font-weight: 600;      color: rgb(31, 41, 55);      line-height: 1.5;      white-space: pre-wrap;      word-break: keep-all;      text-align: center;      margin: 0 auto;    }    .custom-modal-actions {      display: flex;      justify-content: center;      align-items: center;      gap: 8px;      width: 100%;    }    .modal-btn-cancel {      background: white;      border: 1px solid rgb(209, 213, 219);      color: rgb(31, 41, 55);      padding: 6px 14px;      border-radius: 6px;      font-size: 0.84rem;      font-weight: 600;      cursor: pointer;      flex: 1;    }    .modal-btn-cancel:hover { background: rgb(243, 244, 246); }    .modal-btn-ok {      background: rgb(37, 99, 235);      border: 1px solid rgb(37, 99, 235);      color: white;      padding: 6px 16px;      border-radius: 6px;      font-size: 0.84rem;      font-weight: 600;      cursor: pointer;      flex: 1;    }    .modal-btn-ok:hover { background: rgb(29, 78, 216); }    .btn-back {      background: #f9fafb;      border: 1.5px solid #e5e7eb;      border-radius: 6px;      color: #1f2937;      font-weight: 700;      font-size: 0.78rem;      padding: 4px 8px;      text-decoration: none;      transition: background 0.15s, border-color 0.15s, color 0.15s;      display: inline-flex;      align-items: center;      justify-content: center;      outline: none;      user-select: none;      -webkit-user-select: none;      touch-action: manipulation;      -webkit-tap-highlight-color: transparent !important;    }    @media (hover: hover) and (pointer: fine) {      .btn-back:hover {        background: #eff6ff;        border-color: #93c5fd;        color: #1e40af;      }    }    .btn-back:active {      background: #eff6ff;      border-color: #93c5fd;      color: #1e40af;      outline: none !important;      -webkit-tap-highlight-color: transparent !important;    }    .btn-back:focus {      outline: none !important;      -webkit-tap-highlight-color: transparent !important;    }    #bName, #wName { font-weight: normal !important; }
+<html lang="ko"><head>  <meta charset="UTF-8">  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">  <meta name="referrer" content="no-referrer">  <title>오목</title>  <link rel="manifest" href="manifest.json">  <link rel="apple-touch-icon" href="icon.svg">  <meta name="theme-color" content="#eef2f7">  <meta name="apple-mobile-web-app-capable" content="yes">  <meta name="apple-mobile-web-app-style" content="default">  <meta name="apple-mobile-web-app-title" content="오목">  <style>    * {      box-sizing: border-box;      margin: 0;      padding: 0;      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;      -webkit-tap-highlight-color: transparent !important;    }    body {      background: rgb(244, 245, 247);      color: rgb(31, 41, 55);      padding: 8px;      line-height: 1.4;    }    .wrap {      max-width: 600px;      margin: 0 auto;      display: flex;      flex-direction: column;      gap: 8px;    }    .card {      background: white;      border: 1px solid rgb(229, 231, 235);      border-radius: 10px;      padding: 10px;      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);    }    h1 {      font-size: 1.1rem;      margin-bottom: 6px;      display: flex;      align-items: center;      justify-content: space-between;      flex-wrap: wrap;      gap: 4px;    }    h2 {      font-size: 0.92rem;      margin-bottom: 6px;      color: rgb(17, 24, 39);      display: flex;      align-items: center;      justify-content: space-between;      flex-wrap: wrap;      gap: 4px;    }    .top-dl {      background: rgb(239, 246, 255);      border: 1px solid rgb(191, 219, 254);      padding: 8px 10px;      border-radius: 8px;      display: flex;      align-items: center;      justify-content: space-between;      gap: 8px;      margin-top: 8px;      font-size: 0.82rem;      font-weight: 600;      color: rgb(30, 64, 175);    }    .players-bar {      display: flex;      align-items: center;      justify-content: space-between;      gap: 6px;      background: rgb(249, 250, 251);      padding: 8px;      border-radius: 8px;      border: 1px solid rgb(229, 231, 235);      margin-bottom: 8px;      font-size: 0.85rem;      flex-wrap: wrap;    }    .players-bar.long-names {      display: grid;      grid-template-columns: auto 1fr;      grid-template-rows: auto auto;      align-items: center;      column-gap: 8px;      row-gap: 5px;    }    .players-bar.long-names #bBadge { grid-column: 1; grid-row: 1; justify-self: start; }    .players-bar.long-names #wBadge { grid-column: 1; grid-row: 2; justify-self: start; }    .players-bar.long-names #playerBtns { grid-column: 2; grid-row: 1 / span 2; justify-self: start; align-self: center; margin-left: min(114px, max(0px, calc(100% - 216px))); }    .badge {      display: inline-flex;      align-items: center;      gap: 4px;      font-weight: 700;      width: fit-content;      max-width: 100%;      padding: 4px 7px;      border-radius: 7px;      background: white;      border: 1.5px solid rgb(209, 213, 219);      color: rgb(31, 41, 55);      overflow: hidden;      text-overflow: ellipsis;      white-space: nowrap;      transition: all 0.2s ease;      line-height: 1;    }    .badge.active-turn {      background: linear-gradient(135deg, rgb(254, 243, 199), rgb(253, 230, 138));      border: 1.5px solid rgb(245, 158, 11);      color: rgb(146, 64, 14);      box-shadow: 0 1px 4px rgba(245, 158, 11, 0.25);    }    .player-btns {      display: inline-flex;      align-items: center;      gap: 4px;      flex-wrap: wrap;      padding: 3px 5px;      border-radius: 7px;      background: white;      border: 1px solid rgb(229, 231, 235);    }    .dot-b {      width: 17px;      height: 17px;      border-radius: 50%;      background: radial-gradient(circle at 35% 35%, #4b5563 0%, #1f2937 35%, #111827 85%, #000000 100%);      border: 1px solid rgba(255, 255, 255, 0.15);      display: inline-block;      flex-shrink: 0;    }    .dot-w {      width: 17px;      height: 17px;      border-radius: 50%;      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f9fafb 55%, #e5e7eb 85%, #9ca3af 100%);      border: 1px solid rgba(100, 100, 100, 0.35);      display: inline-block;      flex-shrink: 0;    }    .turn-pill {      padding: 3px 8px;      border-radius: 99px;      font-size: 0.78rem;      font-weight: 600;      background: rgb(219, 234, 254);      color: rgb(30, 64, 175);    }    .win-banner {      display: none;      background: linear-gradient(135deg, rgb(254, 243, 199), rgb(253, 230, 138));      border: 2px solid rgb(245, 158, 11);      color: rgb(146, 64, 14);      padding: 8px;      border-radius: 8px;      text-align: center;      font-weight: 800;      font-size: 0.98rem;      margin-bottom: 8px;    }    button {      cursor: pointer;      border: 1px solid rgb(209, 213, 219);      background: white;      color: rgb(31, 41, 55);      padding: 5px 9px;      border-radius: 6px;      font-size: 0.8rem;      font-weight: 600;      transition: all 0.15s ease;      touch-action: manipulation;      user-select: none;      -webkit-user-select: none;      outline: none;      -webkit-tap-highlight-color: transparent !important;    }    button:focus, button:active {      outline: none !important;      -webkit-tap-highlight-color: transparent !important;    }    button:disabled {      opacity: 0.4;      cursor: not-allowed;    }    .btn-pri {      background: rgb(37, 99, 235);      color: white;      border-color: rgb(37, 99, 235);    }    .btn-danger {      color: rgb(220, 38, 38);      border-color: rgb(254, 202, 202);      background: rgb(254, 242, 242);    }    .btn-copied {      background: rgb(5, 150, 105) !important;      color: white !important;      border-color: rgb(5, 150, 105) !important;    }    .btn-off {      background: rgb(243, 244, 246);      color: rgb(31, 41, 55);      border-color: rgb(209, 213, 219);    }    .btn-on {      background: rgb(37, 99, 235);      color: white;      border-color: rgb(37, 99, 235);    }    .btn-right {      margin-left: auto;    }    .board-box {      display: flex;      justify-content: center;      margin-top: 4px;      margin-bottom: 8px;      position: relative;    }    canvas {      background: rgb(220, 179, 92);      border-radius: 8px;      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);      max-width: calc(100vw - 32px);      width: 100%;      height: auto;      touch-action: pan-y !important;      user-select: none;      -webkit-user-select: none;      outline: none;      -webkit-tap-highlight-color: transparent !important;    }    .row {      display: flex;      gap: 6px;      align-items: stretch;    }    textarea {      flex: 1;      padding: 6px 8px;      border: 1px solid rgb(209, 213, 219);      border-radius: 6px;      font-size: 0.82rem;      outline: none;      resize: none;      -webkit-tap-highlight-color: transparent !important;    }    input[type="text"] {      padding: 5px 8px;      border: 1px solid rgb(209, 213, 219);      border-radius: 6px;      font-size: 0.8rem;      outline: none;      width: 100px;      -webkit-tap-highlight-color: transparent !important;    }    input[type="text"]:disabled {      background: rgb(229, 231, 235);      color: rgb(107, 114, 128);      cursor: not-allowed;    }    .status-panel {      margin-top: 8px;      background: rgb(249, 250, 251);      border: 1px solid rgb(229, 231, 235);      border-radius: 8px;      padding: 7px 10px;      display: flex;      flex-direction: column;      gap: 3px;    }    .status-header {      font-size: 0.76rem;      font-weight: 700;      color: rgb(107, 114, 128);    }    .status {      font-size: 0.82rem;      font-weight: 600;      min-height: 18px;      word-break: keep-all;      white-space: pre-wrap;      line-height: 1.5;    }    .err {      color: rgb(220, 38, 38);    }    .ok {      color: rgb(5, 150, 105);    }    .kibo {      height: 100px;      overflow-y: auto;      background: rgb(249, 250, 251);      border: 1px solid rgb(229, 231, 235);      border-radius: 6px;      padding: 6px;      font-family: monospace;      font-size: 0.8rem;      white-space: pre-wrap;    }    .p-grid {      display: flex;      flex-direction: column;      gap: 6px;    }    .p-card {      background: rgb(249, 250, 251);      border: 1px solid rgb(229, 231, 235);      border-radius: 6px;      padding: 6px;      display: flex;      flex-direction: column;      gap: 4px;    }    .p-card textarea {      height: 80px;      font-size: 0.76rem;      background: white;      resize: none;    }    .score {      display: flex;      gap: 8px;      margin-bottom: 4px;      font-size: 0.82rem;      font-weight: 700;      background: rgb(248, 250, 252);      padding: 5px 8px;      border-radius: 6px;      border: 1px solid rgb(229, 231, 235);      flex-wrap: wrap;    }    .h-list {      width: 100%;      max-height: 130px;      overflow-y: auto;      overflow-x: auto;      border: 1px solid rgb(229, 231, 235);      border-radius: 6px;    }    table {      border-collapse: collapse;      font-size: 0.76rem;      width: 100%;      table-layout: auto;    }    th, td {      padding: 3px 4px;      border-bottom: 1px solid rgb(229, 231, 235);      height: 24px;      white-space: nowrap;      text-align: center;      vertical-align: middle;    }    th {      background: rgb(249, 250, 251);    }    td button {      padding: 3px 6px;      font-size: 0.74rem;      border-radius: 5px;    }    .date-wrap {      display: inline-flex;      align-items: center;      justify-content: center;      gap: 4px;      vertical-align: middle;    }    .date-text {      line-height: 1;      display: inline-flex;      align-items: center;    }    td button.info-btn {      display: inline-flex;      align-items: center;      justify-content: center;      width: 15px;      height: 15px;      border-radius: 50%;      background: rgb(209, 213, 219);      color: white;      font-size: 10px;      font-weight: bold;      line-height: 1;      border: none;      cursor: pointer;      padding: 0;      margin: 0;      flex-shrink: 0;    }    td button.info-btn:hover {      background: rgb(37, 99, 235);    }    .replay-controls {      display: none;      background: rgb(254, 243, 199);      border: 1px solid rgb(252, 211, 77);      padding: 6px;      border-radius: 6px;      margin-bottom: 8px;      align-items: center;      justify-content: space-between;      gap: 4px;      flex-wrap: wrap;    }    .name-edit-box {      display: none;      background: rgb(243, 244, 246);      border: 1px solid rgb(209, 213, 219);      padding: 6px 8px;      border-radius: 6px;      margin-bottom: 8px;      flex-direction: column;      gap: 6px;      font-size: 0.8rem;    }    .ai-eval-panel {      display: none;      background: rgb(248, 250, 252);      border: 1px solid rgb(203, 213, 225);      border-radius: 8px;      padding: 8px 10px;      margin-bottom: 8px;      flex-direction: column;      gap: 6px;    }    .eval-header {      display: flex;      justify-content: space-between;      align-items: center;      font-size: 0.8rem;      font-weight: 700;      flex-wrap: wrap;      gap: 4px;    }    .eval-bar-wrap {      width: 100%;      height: 16px;      background: rgb(243, 244, 246);      border-radius: 99px;      overflow: hidden;      display: flex;      border: 1px solid rgb(156, 163, 175);    }    .eval-bar-b {      background: rgb(31, 41, 55);      color: white;      font-size: 0.68rem;      font-weight: 700;      display: flex;      align-items: center;      padding-left: 6px;      transition: width 0.25s ease;      white-space: nowrap;    }    .eval-bar-w {      background: rgb(255, 255, 255);      color: rgb(31, 41, 55);      font-size: 0.68rem;      font-weight: 700;      display: flex;      align-items: center;      justify-content: flex-end;      padding-right: 6px;      flex: 1;      white-space: nowrap;    }    .eval-bottom-row {      display: flex;      justify-content: space-between;      align-items: flex-end;      gap: 6px;      flex-wrap: wrap;    }    .rec-list {      display: flex;      gap: 4px;      flex-wrap: wrap;      align-items: center;      flex: 1;      min-width: 0;    }    .rec-chip {      font-size: 0.74rem;      padding: 3px 6px;      border-radius: 5px;      border: 1px solid rgb(191, 219, 254);      background: rgb(239, 246, 255);      color: rgb(30, 64, 175);      cursor: pointer;      font-weight: 600;      -webkit-tap-highlight-color: transparent !important;    }    .rec-chip.rank1 {      background: rgb(220, 252, 231);      border-color: rgb(134, 239, 172);      color: rgb(22, 101, 52);    }    .eval-meta {      font-size: 0.74rem;      color: rgb(75, 85, 99);      display: flex;      justify-content: space-between;      flex-wrap: wrap;      gap: 4px;    }    .custom-modal-overlay {      position: fixed;      top: 0;      left: 0;      right: 0;      bottom: 0;      background: rgba(0, 0, 0, 0.45);      display: flex;      align-items: center;      justify-content: center;      z-index: 10000;      padding: 16px;    }    .custom-modal-card {      background: white;      border-radius: 12px;      padding: 22px 24px 18px 24px;      max-width: 320px;      width: 100%;      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);      display: flex;      flex-direction: column;      gap: 18px;      animation: modalFadeIn 0.15s ease-out;      text-align: center;    }    @keyframes modalFadeIn {      from { transform: scale(0.94); opacity: 0; }      to { transform: scale(1); opacity: 1; }    }    .custom-modal-text {      font-size: 0.92rem;      font-weight: 600;      color: rgb(31, 41, 55);      line-height: 1.5;      white-space: pre-wrap;      word-break: keep-all;      text-align: center;      margin: 0 auto;    }    .custom-modal-actions {      display: flex;      justify-content: center;      align-items: center;      gap: 8px;      width: 100%;    }    .modal-btn-cancel {      background: white;      border: 1px solid rgb(209, 213, 219);      color: rgb(31, 41, 55);      padding: 6px 14px;      border-radius: 6px;      font-size: 0.84rem;      font-weight: 600;      cursor: pointer;      flex: 1;    }    .modal-btn-cancel:hover { background: rgb(243, 244, 246); }    .modal-btn-ok {      background: rgb(37, 99, 235);      border: 1px solid rgb(37, 99, 235);      color: white;      padding: 6px 16px;      border-radius: 6px;      font-size: 0.84rem;      font-weight: 600;      cursor: pointer;      flex: 1;    }    .modal-btn-ok:hover { background: rgb(29, 78, 216); }    .btn-back {      background: #f9fafb;      border: 1.5px solid #e5e7eb;      border-radius: 6px;      color: #1f2937;      font-weight: 700;      font-size: 0.78rem;      padding: 4px 8px;      text-decoration: none;      transition: background 0.15s, border-color 0.15s, color 0.15s;      display: inline-flex;      align-items: center;      justify-content: center;      outline: none;      user-select: none;      -webkit-user-select: none;      touch-action: manipulation;      -webkit-tap-highlight-color: transparent !important;    }    @media (hover: hover) and (pointer: fine) {      .btn-back:hover {        background: #eff6ff;        border-color: #93c5fd;        color: #1e40af;      }    }    .btn-back:active {      background: #eff6ff;      border-color: #93c5fd;      color: #1e40af;      outline: none !important;      -webkit-tap-highlight-color: transparent !important;    }    .btn-back:focus {      outline: none !important;      -webkit-tap-highlight-color: transparent !important;    }    #bName, #wName { font-weight: normal !important; }
     button { position: relative; overflow: hidden; }
     .btn-ripple { position: absolute; border-radius: 50%; transform: scale(0); animation: btnRippleAnim 0.75s ease-out; pointer-events: none; background: rgba(31, 41, 55, 0.16); }
     .btn-pri .btn-ripple, .btn-copied .btn-ripple { background: rgba(255, 255, 255, 0.35); }
@@ -108,6 +108,561 @@
       box-shadow: 0 4px 14px rgba(0,0,0,0.25);
       pointer-events: none;
       animation: modalFadeIn 0.15s ease-out;
+    }
+  </style>
+
+  <style id="liquid-glass-theme">
+    /* ===== Liquid Glass Unified Theme (matching index.html) ===== */
+    html {
+      min-height: 100%;
+    }
+    body {
+      background:
+        radial-gradient(circle at 18% 18%, rgba(191, 219, 254, 0.72), transparent 46%),
+        radial-gradient(circle at 82% 24%, rgba(221, 214, 254, 0.55), transparent 44%),
+        radial-gradient(circle at 76% 84%, rgba(186, 230, 253, 0.62), transparent 48%),
+        #eef2f7;
+      background-attachment: fixed;
+      color: #1f2937;
+      padding: 10px 8px 20px;
+      line-height: 1.4;
+      min-height: 100vh;
+    }
+    .wrap {
+      gap: 10px;
+    }
+
+    /* 메인 글래스 카드 (index.html .card 통일) */
+    .card {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.58) 0%,
+        rgba(241, 245, 249, 0.42) 100%
+      );
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      border-radius: 24px;
+      padding: 12px;
+      box-shadow:
+        0 18px 42px rgba(15, 23, 42, 0.08),
+        0 4px 12px rgba(15, 23, 42, 0.04),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 2px rgba(148, 163, 184, 0.16);
+    }
+
+    h1, .title-left h1 {
+      color: #111827;
+      letter-spacing: -0.01em;
+    }
+    h2 {
+      color: #111827;
+      letter-spacing: -0.01em;
+    }
+
+    /* 리퀴드 글래스 오목 트랙 패널 (index.html .segmented-track 톤) */
+    .players-bar,
+    .captured-bar,
+    .status-panel,
+    .p-card,
+    .score,
+    .name-edit-box,
+    .ai-eval-panel,
+    .bikjang-desc,
+    .mode-desc {
+      background: linear-gradient(
+        180deg,
+        rgba(226, 232, 240, 0.42) 0%,
+        rgba(241, 245, 249, 0.62) 100%
+      );
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: 16px;
+      box-shadow:
+        inset 0 2px 5px rgba(15, 23, 42, 0.05),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.85),
+        0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .cap-row[style*="border-top"] {
+      border-top-color: rgba(148, 163, 184, 0.35) !important;
+    }
+
+    /* 배지 & 플레이어 버튼 그룹 (볼록 유리 타일) */
+    .badge,
+    .player-btns {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(248, 250, 252, 0.72) 100%
+      );
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 12px;
+      box-shadow:
+        0 3px 10px rgba(15, 23, 42, 0.06),
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        inset 0 1px 1px rgba(255, 255, 255, 1),
+        inset 0 -1px 2px rgba(148, 163, 184, 0.12);
+    }
+
+    .badge.active-turn {
+      background: linear-gradient(
+        135deg,
+        rgba(254, 243, 199, 0.92) 0%,
+        rgba(253, 230, 138, 0.82) 100%
+      );
+      border: 1px solid rgba(245, 158, 11, 0.85);
+      color: rgb(146, 64, 14);
+      box-shadow:
+        0 4px 12px rgba(245, 158, 11, 0.22),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    }
+
+    /* 상태 캡슐 배지 */
+    .turn-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(219, 234, 254, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      color: #1e40af;
+      box-shadow:
+        0 2px 6px rgba(37, 99, 235, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.85);
+    }
+    .adv-pill {
+      background: rgba(219, 234, 254, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      color: #1e40af;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85);
+    }
+
+    /* 승리 배너 & 복기 컨트롤 */
+    .win-banner {
+      background: linear-gradient(
+        135deg,
+        rgba(254, 243, 199, 0.92) 0%,
+        rgba(253, 230, 138, 0.82) 100%
+      );
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(245, 158, 11, 0.82);
+      color: rgb(146, 64, 14);
+      border-radius: 16px;
+      box-shadow:
+        0 6px 16px rgba(245, 158, 11, 0.18),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    }
+    .replay-controls {
+      background: linear-gradient(
+        180deg,
+        rgba(254, 243, 199, 0.85) 0%,
+        rgba(253, 230, 138, 0.68) 100%
+      );
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 16px;
+      box-shadow:
+        0 4px 12px rgba(245, 158, 11, 0.12),
+        inset 0 1px 1px rgba(255, 255, 255, 0.88);
+    }
+
+    /* 게임 보드 캔버스 프레임 */
+    canvas {
+      border-radius: 14px;
+      box-shadow:
+        0 10px 26px rgba(15, 23, 42, 0.14),
+        0 2px 6px rgba(15, 23, 42, 0.08),
+        0 0 0 1px rgba(255, 255, 255, 0.55);
+    }
+
+    /* 공통 리퀴드 글래스 버튼 (index.html .btn 톤) */
+    button {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.9) 0%,
+        rgba(248, 250, 252, 0.66) 100%
+      );
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 11px;
+      color: #1f2937;
+      padding: 5px 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow:
+        0 3px 9px rgba(15, 23, 42, 0.06),
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        inset 0 1px 1px rgba(255, 255, 255, 1),
+        inset 0 -1px 2px rgba(148, 163, 184, 0.13);
+      transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.13s ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      button:not(:disabled):hover {
+        background: linear-gradient(
+          180deg,
+          rgba(239, 246, 255, 0.96) 0%,
+          rgba(219, 234, 254, 0.74) 100%
+        );
+        border-color: rgba(147, 197, 253, 0.95);
+        color: #1e40af;
+        box-shadow:
+          0 5px 14px rgba(59, 130, 246, 0.12),
+          0 1px 2px rgba(15, 23, 42, 0.05),
+          inset 0 1px 1px rgba(255, 255, 255, 1);
+      }
+    }
+    button:not(:disabled):active {
+      transform: scale(0.96);
+    }
+    button:focus-visible {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+    button:disabled {
+      opacity: 0.42;
+      box-shadow: none;
+    }
+
+    /* 테이블 내부 & 좁은 버튼 행 크기 보존 */
+    .btn-row-nowrap button {
+      padding: 5px 6px;
+      font-size: 0.76rem;
+    }
+    td button {
+      padding: 3px 7px;
+      font-size: 0.74rem;
+      border-radius: 8px;
+    }
+    td button.info-btn {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      color: #ffffff;
+      box-shadow: none;
+    }
+    td button.info-btn:hover {
+      background: rgba(37, 99, 235, 0.92);
+      color: #ffffff;
+    }
+
+    /* 강조/토글/위험 버튼 */
+    .btn-pri,
+    .btn-on,
+    .modal-btn-ok {
+      background: linear-gradient(
+        180deg,
+        rgba(59, 130, 246, 0.95) 0%,
+        rgba(37, 99, 235, 0.95) 100%
+      );
+      color: #ffffff;
+      border-color: rgba(147, 197, 253, 0.85);
+      box-shadow:
+        0 4px 12px rgba(37, 99, 235, 0.24),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-pri:not(:disabled):hover,
+      .btn-on:not(:disabled):hover,
+      .modal-btn-ok:not(:disabled):hover {
+        background: linear-gradient(
+          180deg,
+          rgba(37, 99, 235, 0.98) 0%,
+          rgba(29, 78, 216, 0.98) 100%
+        );
+        border-color: rgba(191, 219, 254, 0.92);
+        color: #ffffff;
+      }
+    }
+
+    .btn-off {
+      background: linear-gradient(
+        180deg,
+        rgba(241, 245, 249, 0.78) 0%,
+        rgba(226, 232, 240, 0.62) 100%
+      );
+      color: #4b5563;
+      border-color: rgba(255, 255, 255, 0.84);
+      box-shadow:
+        inset 0 1px 2px rgba(15, 23, 42, 0.05),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.85);
+    }
+
+    .btn-danger {
+      color: #dc2626;
+      border-color: rgba(254, 202, 202, 0.9);
+      background: linear-gradient(
+        180deg,
+        rgba(254, 242, 242, 0.92) 0%,
+        rgba(254, 226, 226, 0.68) 100%
+      );
+      box-shadow:
+        0 3px 9px rgba(220, 38, 38, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-danger:not(:disabled):hover {
+        background: linear-gradient(
+          180deg,
+          rgba(254, 226, 226, 0.96) 0%,
+          rgba(254, 202, 202, 0.78) 100%
+        );
+        border-color: rgba(248, 113, 113, 0.88);
+        color: #b91c1c;
+      }
+    }
+
+    .btn-copied {
+      background: linear-gradient(
+        180deg,
+        rgba(16, 185, 129, 0.95) 0%,
+        rgba(5, 150, 105, 0.95) 100%
+      ) !important;
+      color: #ffffff !important;
+      border-color: rgba(110, 231, 183, 0.9) !important;
+    }
+
+    /* 상단 돌아가기 & 친구와 대국 버튼 */
+    .btn-back {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(248, 250, 252, 0.68) 100%
+      );
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 10px;
+      color: #1f2937;
+      padding: 4px 9px;
+      box-shadow:
+        0 3px 8px rgba(15, 23, 42, 0.06),
+        inset 0 1px 1px rgba(255, 255, 255, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-back:hover {
+        background: linear-gradient(
+          180deg,
+          rgba(239, 246, 255, 0.96) 0%,
+          rgba(219, 234, 254, 0.74) 100%
+        );
+        border-color: rgba(147, 197, 253, 0.95);
+        color: #1e40af;
+      }
+    }
+
+    .btn-friend {
+      background: linear-gradient(
+        180deg,
+        rgba(239, 246, 255, 0.92) 0%,
+        rgba(219, 234, 254, 0.72) 100%
+      );
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(147, 197, 253, 0.85);
+      border-radius: 10px;
+      color: #1e40af;
+      padding: 4px 9px;
+      box-shadow:
+        0 3px 9px rgba(37, 99, 235, 0.1),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    }
+    .btn-friend.active-online {
+      background: linear-gradient(
+        180deg,
+        rgba(59, 130, 246, 0.96) 0%,
+        rgba(37, 99, 235, 0.96) 100%
+      );
+      border-color: rgba(147, 197, 253, 0.92);
+      color: #ffffff;
+      box-shadow:
+        0 4px 12px rgba(37, 99, 235, 0.28),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    /* 친구와 온라인 대국 패널 (두 번째 style 블록까지 완전히 덮어쓰기) */
+    .friend-panel {
+      background: linear-gradient(
+        180deg,
+        rgba(239, 246, 255, 0.72) 0%,
+        rgba(241, 245, 249, 0.56) 100%
+      );
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 18px;
+      box-shadow:
+        0 8px 20px rgba(37, 99, 235, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.92);
+    }
+    .friend-room-box {
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 12px;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .room-code-badge {
+      background: rgba(239, 246, 255, 0.9);
+      border: 1px dashed rgba(59, 130, 246, 0.65);
+      border-radius: 8px;
+    }
+
+    /* 입력창, 기보, 대국 기록 테이블 */
+    textarea,
+    input[type="text"] {
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 12px;
+      color: #1f2937;
+      box-shadow:
+        inset 0 1.5px 4px rgba(15, 23, 42, 0.06),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.85);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    textarea:focus,
+    input[type="text"]:focus {
+      border-color: rgba(59, 130, 246, 0.75);
+      box-shadow:
+        0 0 0 3px rgba(59, 130, 246, 0.18),
+        inset 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    input[type="text"]:disabled {
+      background: rgba(226, 232, 240, 0.7);
+      color: #6b7280;
+    }
+
+    .kibo,
+    .h-list {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: 14px;
+      box-shadow: inset 0 1.5px 4px rgba(15, 23, 42, 0.05);
+    }
+    .p-card textarea {
+      background: rgba(255, 255, 255, 0.84);
+    }
+    th {
+      background: rgba(248, 250, 252, 0.82);
+    }
+    th, td {
+      border-bottom: 1px solid rgba(203, 213, 225, 0.55);
+    }
+
+    /* AI 분석 바 & 칩 */
+    .eval-bar-wrap {
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.14);
+    }
+    .rec-chip {
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: rgba(239, 246, 255, 0.86);
+      border: 1px solid rgba(191, 219, 254, 0.92);
+      box-shadow: 0 2px 5px rgba(37, 99, 235, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    }
+    .rec-chip.rank1 {
+      background: rgba(220, 252, 231, 0.9);
+      border-color: rgba(134, 239, 172, 0.92);
+    }
+
+    /* 하단 파일 저장 바 */
+    .top-dl {
+      background: linear-gradient(
+        180deg,
+        rgba(239, 246, 255, 0.78) 0%,
+        rgba(219, 234, 254, 0.56) 100%
+      );
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 9px 12px;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.9),
+        0 2px 8px rgba(37, 99, 235, 0.06);
+    }
+
+    /* 모달 & 포진/승진 선택창 */
+    .custom-modal-overlay,
+    .promo-overlay {
+      background: rgba(15, 23, 42, 0.34);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .custom-modal-card,
+    .promo-box {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(241, 245, 249, 0.74) 100%
+      );
+      backdrop-filter: blur(24px) saturate(155%);
+      -webkit-backdrop-filter: blur(24px) saturate(155%);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 24px;
+      box-shadow:
+        0 24px 48px rgba(15, 23, 42, 0.18),
+        0 4px 12px rgba(15, 23, 42, 0.06),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.98);
+    }
+    .modal-btn-cancel {
+      border-radius: 11px;
+    }
+    .setup-opt,
+    .promo-btn {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.9) 0%,
+        rgba(248, 250, 252, 0.68) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 12px;
+      box-shadow:
+        0 3px 8px rgba(15, 23, 42, 0.05),
+        inset 0 1px 1px rgba(255, 255, 255, 1);
+    }
+    .setup-opt.active {
+      background: linear-gradient(
+        180deg,
+        rgba(239, 246, 255, 0.96) 0%,
+        rgba(219, 234, 254, 0.82) 100%
+      );
+      border-color: rgba(59, 130, 246, 0.88);
+      color: #1e40af;
+      box-shadow:
+        0 4px 12px rgba(37, 99, 235, 0.16),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    }
+
+    /* 플로팅 토스트 */
+    .floating-toast {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24);
     }
   </style>
 </head><body><div id="customModalOverlay" class="custom-modal-overlay" style="display:none;" onclick="if(event.target===this)closeCustomModal(false)">  <div class="custom-modal-card">    <div id="customModalText" class="custom-modal-text">양측 합의하에 무승부로 처리하시겠습니까?</div>    <div class="custom-modal-actions">      <button id="customModalCancelBtn" class="modal-btn-cancel" onclick="closeCustomModal(false)">취소</button>      <button id="customModalOkBtn" class="modal-btn-ok" onclick="closeCustomModal(true)">확인</button>    </div>  </div></div><div class="wrap">  <div class="card">    <h1>      <div style="display: flex; align-items: center; gap: 8px;">        <span>오목</span>        <a href="index.html" class="btn-back">돌아가기</a>        <button id="friendBattleBtn" class="btn-friend" onclick="toggleFriendPanel()">친구와 대국</button>      </div>      <span id="turnBadge" class="turn-pill">대국 전 (새 대국을 눌러 시작)</span>    </h1>
