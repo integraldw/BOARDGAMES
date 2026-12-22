@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>화투</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: rgba(0,0,0,0) !important; outline: none !important; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: #fff7f7; color: #1e1b18;
+  }
+
+  #app {
+    position: relative; width: 100%; height: 100%;
+    background:
+      radial-gradient(circle at 15% 18%, rgba(254, 205, 211, 0.72) 0%, transparent 46%),
+      radial-gradient(circle at 85% 22%, rgba(254, 226, 226, 0.78) 0%, transparent 48%),
+      radial-gradient(circle at 52% 88%, rgba(255, 228, 230, 0.72) 0%, transparent 54%),
+      radial-gradient(circle at 82% 82%, rgba(254, 242, 242, 0.82) 0%, transparent 45%),
+      linear-gradient(135deg, #fffafa 0%, #fff2f3 50%, #ffe8eb 100%);
+  }
+
+  .hidden { display: none !important; }
+
+  #fadeMask {
+    position: fixed; inset: 0; z-index: 90; background: #fff5f6;
+    opacity: 0; pointer-events: none; transition: opacity 0.32s ease;
+  }
+  #fadeMask.active { opacity: 1; pointer-events: auto; }
+
+  #backBtn {
+    position: absolute; top: 12px; left: 12px; z-index: 100;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 241, 242, 0.62) 100%) !important;
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
+    color: #1e1b18 !important;
+    padding: 7px 14px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important; font-weight: 800 !important;
+    text-decoration: none;
+    border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+    box-shadow: 0 6px 18px rgba(225, 29, 72, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  #backBtn:hover {
+    border-color: rgba(244, 63, 94, 0.72) !important;
+    box-shadow: 0 8px 22px rgba(225, 29, 72, 0.22), inset 0 1px 1px #fff;
+    transform: translateY(-1px);
+  }
+
+  #titleScreen {
+    position: absolute; inset: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4% 6%;
+    background: radial-gradient(circle at 35% 50%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 228, 230, 0.25) 100%);
+  }
+  .title-left {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; height: 100%;
+  }
+  .fan-stage {
+    position: relative; width: 260px; height: 195px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .b-back-pill {
+    position: absolute; left: 0px; top: 50%; transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.78); border: 1.5px solid rgba(255, 255, 255, 0.95);
+    color: #1e1b18; font-weight: 900; font-size: 13px; width: 32px; height: 32px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.14);
+    backdrop-filter: blur(14px);
+  }
+  .fan-wrap {
+    position: relative; width: 230px; height: 175px;
+  }
+  .fan-card {
+    position: absolute; width: 78px; height: 127px; left: 76px; top: 20px;
+    border-radius: 8px;
+    box-shadow: 0 14px 28px rgba(30, 27, 24, 0.22), 0 0 0 1.5px rgba(255, 255, 255, 0.82);
+    transform-origin: 50% 115%;
+    overflow: hidden; background: transparent;
+  }
+  .fan-card:nth-child(1) { transform: rotate(-27deg) translateX(-22px); }
+  .fan-card:nth-child(2) { transform: rotate(-9deg) translateX(-7px); }
+  .fan-card:nth-child(3) { transform: rotate(9deg) translateX(7px); }
+  .fan-card:nth-child(4) { transform: rotate(27deg) translateX(22px); }
+
+  .title-badge {
+    margin-top: 14px; display: flex; align-items: center; gap: 12px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 241, 242, 0.66) 100%);
+    backdrop-filter: blur(20px) saturate(175%);
+    -webkit-backdrop-filter: blur(20px) saturate(175%);
+    border: 1.5px solid rgba(255, 255, 255, 0.96);
+    padding: 9px 24px; border-radius: 999px;
+    box-shadow: 0 12px 28px rgba(225, 29, 72, 0.14), inset 0 1.5px 1px #fff;
+  }
+  .title-num {
+    background: linear-gradient(135deg, #f43f5e 0%, #be123c 100%);
+    color: #fff; font-weight: 900; font-size: 16px;
+    padding: 3px 12px; border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  }
+  .title-name { font-size: 25px; font-weight: 900; letter-spacing: 2px; color: #1e1b18; }
+
+  .title-panel {
+    width: 350px; max-width: 46%;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 241, 242, 0.58) 100%);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.95); border-radius: 22px;
+    padding: 18px; display: flex; flex-direction: column; gap: 9px;
+    box-shadow: 0 20px 46px rgba(225, 29, 72, 0.12), inset 0 1.5px 1px #fff;
+  }
+  .opt-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255, 255, 255, 0.62); padding: 12px 16px; border-radius: 13px;
+    font-size: 13px; font-weight: 700; color: #27272a; cursor: pointer;
+    border: 1px solid rgba(254, 205, 211, 0.9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    transition: all 0.16s ease;
+  }
+  .opt-row:hover {
+    border-color: rgba(244, 63, 94, 0.72);
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.16), inset 0 1px 0 #fff;
+  }
+  .opt-val { color: #e11d48; font-weight: 800; min-width: 48px; width: auto; white-space: nowrap; text-align: center; font-size: 12px; }
+  .btn-start {
+    margin-top: 4px; padding: 13px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.45);
+    background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+    color: #fff; font-size: 15px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(225, 29, 72, 0.34), inset 0 1.5px 1px rgba(255, 255, 255, 0.5);
+  }
+  .btn-start:active { transform: scale(0.98); }
+  .btn-sub {
+    padding: 10px; border-radius: 12px; border: 1.5px solid rgba(253, 164, 175, 0.8);
+    background: rgba(255, 255, 255, 0.68); color: #9f1239; font-size: 13px; font-weight: 800;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .btn-sub:hover { background: rgba(255, 255, 255, 0.92); border-color: #f43f5e; }
+
+  #gameScreen {
+    position: absolute; inset: 0;
+    display: grid; grid-template-columns: 19fr 62fr 19fr;
+    width: 100%; height: 100%; padding: 8px 10px; gap: 6px;
+  }
+
+  .side-col {
+    display: flex; flex-direction: column; justify-content: space-between;
+    height: 100%; z-index: 10; gap: 6px;
+  }
+
+  .silk-mat {
+    flex: 1; position: relative; border-radius: 16px; padding: 6px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 241, 242, 0.58) 60%, rgba(254, 226, 226, 0.48) 100%);
+    backdrop-filter: blur(20px) saturate(175%);
+    -webkit-backdrop-filter: blur(20px) saturate(175%);
+    border: 1.5px solid rgba(255, 255, 255, 0.94);
+    box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.96), 0 10px 26px rgba(225, 29, 72, 0.1);
+    display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  }
+  .mat-title {
+    font-size: 11px; font-weight: 800; color: #be123c;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid rgba(253, 164, 175, 0.55); padding-bottom: 2px;
+  }
+  .cap-group {
+    display: flex; align-items: center; gap: 3px; min-height: 22%;
+  }
+  .cap-label {
+    font-size: 10px; font-weight: 800; color: #9f1239;
+    width: 26px; flex-shrink: 0; text-align: center;
+    background: rgba(255, 255, 255, 0.74); border-radius: 6px; padding: 2px 0;
+  }
+  .cap-cards {
+    display: flex; flex-wrap: wrap; align-content: flex-start; flex: 1;
+    padding-left: 10px; padding-top: 20px;
+    margin-top: 6px;
+    max-height: 72px; overflow-y: auto; overflow-x: hidden;
+  }
+  .cap-cards::-webkit-scrollbar { display: none; }
+  .mini-card {
+    width: 24px; height: 39px; border-radius: 4px; overflow: hidden;
+    margin-left: -10px; margin-top: -20px;
+    box-shadow: 0 3px 8px rgba(30, 27, 24, 0.24);
+    transition: transform 0.2s; background: transparent;
+    position: relative;
+  }
+
+  .side-controls { display: flex; flex-direction: column; gap: 5px; }
+  .ui-btn {
+    padding: 8px 10px; border-radius: 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 241, 242, 0.62) 100%);
+    backdrop-filter: blur(16px) saturate(175%);
+    -webkit-backdrop-filter: blur(16px) saturate(175%);
+    color: #1e1b18; font-size: 11px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.09), inset 0 1px 1px #fff;
+    transition: all 0.16s ease;
+  }
+  .ui-btn:hover {
+    border-color: rgba(244, 63, 94, 0.72);
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 8px 20px rgba(225, 29, 72, 0.18), inset 0 1px 1px #fff;
+  }
+  .key-pill {
+    background: rgba(255, 228, 230, 0.92); color: #be123c; padding: 2px 7px; border-radius: 99px;
+    font-size: 10px; font-weight: 900;
+  }
+
+  .profile-box {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 241, 242, 0.62) 100%);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.94);
+    border-radius: 14px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;
+    color: #1e1b18;
+    box-shadow: 0 8px 20px rgba(225, 29, 72, 0.1), inset 0 1px 1px #fff;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .profile-box.active-turn {
+    border-color: #e11d48;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 228, 230, 0.82) 100%);
+    box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.28), 0 10px 24px rgba(225, 29, 72, 0.2), inset 0 1px 1px #fff;
+  }
+  .p-name { font-size: 12px; line-height: 1.25; font-weight: 900; display: flex; align-items: center; gap: 5px; color: #1e1b18; }
+  .turn-tag {
+    font-size: 11px; line-height: 1.1; padding: 3px 9px; border-radius: 99px;
+    background: linear-gradient(135deg, #f43f5e, #be123c); color: #fff; font-weight: 900;
+    box-shadow: 0 3px 8px rgba(225, 29, 72, 0.28);
+  }
+  .p-score { font-size: 12px; line-height: 1.25; font-weight: 900; color: #be123c; font-variant-numeric: tabular-nums; display: flex; align-items: center; }
+
+  .center-col {
+    display: flex; flex-direction: column; justify-content: space-between;
+    align-items: center; height: 100%; position: relative; z-index: 15;
+  }
+
+  .hand-zone {
+    display: flex; align-items: center; justify-content: center;
+    gap: 5px; height: 22%; width: 100%; position: relative;
+  }
+  .hand-slot {
+    width: 48px; height: 78px; border-radius: 6px; overflow: hidden;
+    position: relative; background: transparent;
+    box-shadow: 0 6px 16px rgba(30, 27, 24, 0.2);
+    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s;
+  }
+  .hand-slot.instant-hide { transition: none !important; }
+  .player-hand .hand-slot, .cpu-hand .hand-slot.playable-card { cursor: pointer; overflow: visible; }
+  .player-hand .hand-slot::before,
+  .cpu-hand .hand-slot.playable-card::before {
+    content: "";
+    position: absolute;
+    top: -15px; bottom: -15px; left: -6px; right: -6px;
+    background: transparent;
+    z-index: -1;
+  }
+  .player-hand .hand-slot.match-assist {
+    box-shadow: 0 0 0 3px #f43f5e, 0 0 18px rgba(225, 29, 72, 0.52);
+    transform: translateY(-6px);
+  }
+  .cpu-hand .hand-slot.match-assist {
+    box-shadow: 0 0 0 3px #f43f5e, 0 0 18px rgba(225, 29, 72, 0.52);
+    transform: translateY(6px);
+  }
+  .player-hand .hand-slot:hover { transform: translateY(-10px) scale(1.07); z-index: 25; }
+  .cpu-hand .hand-slot.playable-card:hover { transform: translateY(10px) scale(1.07); z-index: 25; }
+  .player-hand .hand-slot.match-assist::after,
+  .cpu-hand .hand-slot.match-assist::after {
+    content: "매칭"; position: absolute; top: -19px; left: 50%; transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #e11d48;
+    border: 1px solid rgba(253, 164, 175, 0.9);
+    font-size: 9px; font-weight: 800;
+    padding: 1px 7px; border-radius: 99px; white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(225, 29, 72, 0.14); z-index: 30;
+  }
+  .cpu-hand .hand-slot.match-assist::after {
+    top: auto; bottom: -19px;
+  }
+
+  .runner-wrap {
+    position: relative; width: 97%; height: 53%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .runner-mat {
+    flex: 1; height: 92%; position: relative; border-radius: 22px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 241, 242, 0.58) 52%, rgba(254, 226, 226, 0.5) 100%);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 16px 38px rgba(225, 29, 72, 0.12), inset 0 1.5px 2px rgba(255, 255, 255, 0.96);
+    display: flex; align-items: center; padding: 10px 16px; gap: 14px;
+    overflow: hidden;
+  }
+
+  .deck-area {
+    width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; flex-shrink: 0;
+  }
+  .deck-stack {
+    width: 50px; height: 81px; border-radius: 7px;
+    background:
+      radial-gradient(circle at 22% 16%, rgba(252, 165, 165, 0.18) 0%, rgba(220, 38, 38, 0) 55%),
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%278%27%20height%3D%278%27%20viewBox%3D%270%200%208%208%27%3E%3Crect%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%23a30608%27%2F%3E%3Cpolygon%20points%3D%274%2C0%204%2C4%200%2C4%27%20fill%3D%27%23e9484d%27%2F%3E%3Cpolygon%20points%3D%274%2C0%208%2C4%204%2C4%27%20fill%3D%27%23d1292e%27%2F%3E%3Cpolygon%20points%3D%270%2C4%204%2C4%204%2C8%27%20fill%3D%27%23b8171c%27%2F%3E%3Cpolygon%20points%3D%278%2C4%204%2C8%204%2C4%27%20fill%3D%27%239d0001%27%2F%3E%3Cpolygon%20points%3D%270%2C0%204%2C0%200%2C4%27%20fill%3D%27%239d0001%27%2F%3E%3Cpolygon%20points%3D%278%2C0%208%2C4%204%2C0%27%20fill%3D%27%23b21216%27%2F%3E%3Cpolygon%20points%3D%270%2C8%200%2C4%204%2C8%27%20fill%3D%27%23c42428%27%2F%3E%3Cpolygon%20points%3D%278%2C8%204%2C8%208%2C4%27%20fill%3D%27%238f0001%27%2F%3E%3C%2Fsvg%3E");
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    box-shadow:
+      -3px 3px 0 rgba(253, 164, 175, 0.88),
+      -6px 6px 0 rgba(251, 113, 133, 0.68),
+      -9px 9px 0 rgba(244, 63, 94, 0.45),
+      -10px 12px 20px rgba(159, 18, 57, 0.25);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .deck-stack:hover { transform: translateY(-2px); }
+  .deck-count {
+    background: rgba(255, 255, 255, 0.94); color: #be123c; font-size: 12px; font-weight: 900;
+    padding: 2px 8px; border-radius: 99px; border: 1.5px solid rgba(253, 164, 175, 0.92);
+    box-shadow: 0 3px 8px rgba(30, 27, 24, 0.16);
+  }
+
+  .field-grid {
+    flex: 1; height: 100%;
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5px; align-items: center; justify-items: center;
+  }
+  .field-slot {
+    width: 49px; height: 80px; border-radius: 6px;
+    border: 1.5px dashed rgba(225, 29, 72, 0.22);
+    position: relative; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .field-slot.has-card {
+    border: none; box-shadow: 0 5px 14px rgba(30, 27, 24, 0.2);
+  }
+  .field-slot.target-glow {
+    box-shadow: 0 0 0 3px #f43f5e, 0 0 20px rgba(225, 29, 72, 0.55);
+    transform: scale(1.07); z-index: 10;
+  }
+  @keyframes choicePulse {
+    0%, 100% { transform: scale(1.06); box-shadow: 0 0 0 3px #f43f5e, 0 0 18px rgba(225, 29, 72, 0.48); }
+    50% { transform: scale(1.13); box-shadow: 0 0 0 3.5px #e11d48, 0 0 24px rgba(244, 63, 94, 0.68); }
+  }
+  .field-slot.selectable-target {
+    cursor: pointer; z-index: 30;
+    animation: choicePulse 0.75s infinite ease-in-out;
+  }
+  .field-slot.selectable-target::after {
+    content: "선택"; position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.9); color: #e11d48; border: 1px solid rgba(253, 164, 175, 0.9);
+    font-size: 9px; font-weight: 900; padding: 1px 7px; border-radius: 99px; white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(225, 29, 72, 0.16); z-index: 35;
+  }
+  .ppeok-stack-card {
+    position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
+    box-shadow: 0 4px 10px rgba(30, 27, 24, 0.22); background: transparent;
+  }
+  .ppeok-badge {
+    position: absolute; top: -10px; right: -8px; z-index: 25;
+    background: linear-gradient(135deg, #f43f5e, #be123c); color: #fff; border: 1.5px solid #fff;
+    font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 99px;
+    box-shadow: 0 3px 8px rgba(225, 29, 72, 0.35);
+  }
+
+  #dealerOverlay {
+    position: absolute; inset: 0; z-index: 25;
+    background:
+      radial-gradient(circle at 22% 24%, #ffffff 0%, rgba(255, 241, 242, 0.92) 52%, rgba(254, 226, 226, 0) 76%),
+      radial-gradient(circle at 78% 76%, #ffe4e6 0%, rgba(255, 241, 242, 0) 65%),
+      #fff4f5;
+    border-radius: inherit;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  }
+  .dealer-cards { display: flex; gap: 24px; }
+  .dealer-pick {
+    width: 70px; height: 114px; border-radius: 9px; cursor: pointer;
+    box-shadow: 0 12px 26px rgba(30, 27, 24, 0.18);
+    transition: transform 0.25s; position: relative;
+  }
+  .dealer-pick:hover { transform: translateY(-6px) scale(1.04); }
+  .dealer-tag {
+    position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, #f43f5e, #be123c); color: #fff; font-size: 11px; font-weight: 900;
+    padding: 3px 10px; border-radius: 99px; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+  }
+
+  #centerBanner {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 35; pointer-events: none;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.93) 18%, rgba(255, 241, 242, 0.95) 82%, rgba(255, 255, 255, 0) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 2px solid rgba(244, 63, 94, 0.72); border-bottom: 2px solid rgba(244, 63, 94, 0.72);
+    padding: 13px 48px; text-align: center; min-width: 340px;
+    box-shadow: 0 12px 32px rgba(225, 29, 72, 0.14);
+  }
+  .banner-main { font-size: 20px; font-weight: 900; color: #1e1b18; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
+  .banner-sub { font-size: 12px; font-weight: 800; color: #be123c; margin-top: 3px; }
+
+  #fxLayer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 50; overflow: hidden;
+  }
+  .flying-card {
+    position: fixed; width: 48px; height: 78px; border-radius: 6px; overflow: hidden;
+    box-shadow: 0 16px 32px rgba(30, 27, 24, 0.28);
+    transition: all 0.26s cubic-bezier(0.22, 0.9, 0.32, 1);
+    z-index: 55;
+  }
+  .slap-ring {
+    position: fixed; width: 92px; height: 92px; border-radius: 50%;
+    border: 4px solid #f43f5e; box-shadow: 0 0 24px rgba(225, 29, 72, 0.55);
+    transform: translate(-50%, -50%) scale(0.3); opacity: 1;
+    animation: ringOut 0.38s ease-out forwards; z-index: 54;
+  }
+  @keyframes ringOut {
+    0% { transform: translate(-50%, -50%) scale(0.35); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+  }
+  .slap-overlap {
+    position: absolute; left: 8px; top: 6px; width: 100%; height: 100%;
+    transform: rotate(8deg); z-index: 5; overflow: hidden;
+    box-shadow: 0 0 0 2.5px #f43f5e, 0 6px 14px rgba(30, 27, 24, 0.24); border-radius: 6px;
+  }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(30, 20, 24, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-card {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 241, 242, 0.85) 100%);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.96); border-radius: 22px;
+    padding: 20px; width: 100%; max-width: 600px; max-height: 88vh;
+    overflow-y: auto; color: #1e1b18;
+    box-shadow: 0 24px 56px rgba(225, 29, 72, 0.18), inset 0 1.5px 1px #fff;
+  }
+  .modal-title { font-size: 19px; font-weight: 900; color: #be123c; margin-bottom: 8px; }
+  .yaku-list { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+  .yaku-item {
+    background: rgba(255, 255, 255, 0.76); border: 1px solid rgba(254, 205, 211, 0.9);
+    padding: 8px 12px; border-radius: 10px;
+    display: flex; justify-content: space-between; font-weight: 800; color: #1e1b18;
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: center; }
+  .gallery-grid {
+    display: grid; gap: 6px; margin-top: 10px;
+  }
+  .gallery-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: rgba(255, 255, 255, 0.7); padding: 5px; border-radius: 8px; font-size: 9px;
+  }
+  .card-img, .card-svg {
+    width: 100%; height: 100%; display: block; border-radius: inherit; object-fit: fill;
+    pointer-events: none;
+  }
+
+  .opt-selector {
+    display: flex; align-items: center; gap: 14px;
+    background: transparent; padding: 0; border-radius: 0;
+  }
+  .opt-arrow { color: rgba(190, 18, 60, 0.45); font-weight: 900; font-size: 14px; transition: color 0.15s; }
+  .opt-row:hover .opt-arrow { color: #e11d48; }
+
+  .start-selector {
+    display: flex; align-items: stretch; justify-content: center;
+    margin-top: 4px; border: none; padding: 0; background: transparent; cursor: default;
+  }
+  .start-selector .btn-start {
+    width: 100%; margin: 0; padding: 12px 16px; border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+    color: #fff; font-size: 15px; font-weight: 900;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(225, 29, 72, 0.3), inset 0 1.5px 1px rgba(255, 255, 255, 0.5);
+    transition: transform 0.1s, filter 0.15s; height: 44px;
+  }
+  .start-selector .btn-start:hover { filter: brightness(1.06); }
+  .start-selector .btn-start:active { transform: scale(0.98); }
+
+  .gostop-dialog {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 241, 242, 0.88) 100%);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.98);
+    border-radius: 22px;
+    padding: 24px 28px; width: 420px; max-width: 90%;
+    box-shadow: 0 24px 56px rgba(225, 29, 72, 0.18), inset 0 1.5px 1px #fff;
+    display: flex; flex-direction: column; gap: 18px;
+    color: #1e1b18; font-weight: 900;
+  }
+  .gostop-text { font-size: 15px; text-align: center; color: #27272a; line-height: 1.5; }
+  .gostop-actions { display: flex; gap: 12px; }
+  .gostop-actions button {
+    flex: 1; padding: 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.45);
+    font-size: 15px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    transition: transform 0.12s, filter 0.15s;
+  }
+  .gostop-actions button:hover { filter: brightness(1.06); }
+  .gostop-actions button:active { transform: scale(0.97); }
+  .btn-go { background: linear-gradient(135deg, #f43f5e 0%, #be123c 100%); color: #fff; }
+  .btn-stop { background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%); color: #fff; }
+
+  .silk-mat.left-mat, .silk-mat.right-mat {
+    flex-direction: row; padding: 0; align-items: stretch;
+  }
+  .mat-tab-container {
+    display: flex; flex-direction: column; justify-content: space-around;
+    background: rgba(244, 63, 94, 0.09); width: 34px; padding: 4px 0;
+  }
+  .left-tabs { border-right: 1px solid rgba(253, 164, 175, 0.55); }
+  .right-tabs { border-left: 1px solid rgba(253, 164, 175, 0.55); }
+  .mat-tab {
+    writing-mode: vertical-rl; text-orientation: upright;
+    font-size: 10px; font-weight: 900; color: #9f1239;
+    text-align: center; display: flex; align-items: center; justify-content: center;
+  }
+  .mat-content {
+    flex: 1; display: flex; flex-direction: column; justify-content: space-around;
+    padding: 6px;
+  }
+
+  .opt-row.disabled { opacity: 0.4; filter: grayscale(80%); pointer-events: none; }
+
+  @keyframes fanTapPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+  .fan-wrap.clicked { animation: fanTapPulse 0.4s ease-out; }
+</style>
+
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
+  <defs>
+    <pattern id="hwatuBackPattern" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#a30608"/>
+      <polygon points="0,0 4,0 2,2" fill="#e9484d"/>
+      <polygon points="0,0 2,2 0,4" fill="#d1292e"/>
+      <polygon points="4,0 4,4 2,2" fill="#b8171c"/>
+      <polygon points="0,4 2,2 4,4" fill="#9d0001"/>
+      <polygon points="4,4 8,4 6,6" fill="#e9484d"/>
+      <polygon points="4,4 6,6 4,8" fill="#d1292e"/>
+      <polygon points="8,4 8,8 6,6" fill="#b8171c"/>
+      <polygon points="4,8 6,6 8,8" fill="#9d0001"/>
+      <polygon points="4,0 8,0 6,2" fill="#c42428"/>
+      <polygon points="4,0 6,2 4,4" fill="#b21216"/>
+      <polygon points="8,0 8,4 6,2" fill="#9d0001"/>
+      <polygon points="4,4 6,2 8,4" fill="#8f0001"/>
+      <polygon points="0,4 4,4 2,6" fill="#c42428"/>
+      <polygon points="0,4 2,6 0,8" fill="#b21216"/>
+      <polygon points="4,4 4,8 2,6" fill="#9d0001"/>
+      <polygon points="0,8 2,6 4,8" fill="#8f0001"/>
+    </pattern>
+  </defs>
+</svg>
+<div id="app">
+  <a href="index.html" id="backBtn" style="position: absolute; top: 12px; left: 12px; z-index: 100; background: rgba(20,20,25,0.85); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; text-decoration: none; border: 1px solid rgba(255,255,255,0.2);">돌아가기</a>
+  <div id="fadeMask"></div>
+
+  <div id="titleScreen">
+    <div class="title-left">
+      <div class="fan-stage" onclick="onFanStageStartClick()">
+        <div class="fan-wrap" id="fanCards"></div>
+      </div>
+      <div class="title-badge" style="cursor:pointer;pointer-events:auto;" onclick="toggleGameMode()" title="클릭하여 대국 모드 변경">
+        <span class="title-num" id="modeBadge">혼자서</span>
+        <span class="title-name">맞고</span>
+      </div>
+      <p style="margin-top:12px;font-size:12px;color:#9f1239;font-weight:800;background:rgba(255,255,255,0.68);padding:5px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.92);backdrop-filter:blur(10px);">
+        타이틀을 터치(클릭)하면 대국 모드를 변경할 수 있습니다.
+      </p>
+      <p style="margin-top:8px;font-size:12px;color:#9f1239;font-weight:800;background:rgba(255,255,255,0.68);padding:5px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.92);backdrop-filter:blur(10px);">
+        카드를 터치(클릭)하면 대국을 시작할 수 있습니다.
+      </p>
+    </div>
+
+    <div class="title-panel">
+  <div class="opt-row" id="rowDiff" onclick="cycleDiff()">
+    <span>AI 난이도</span>
+    <div class="opt-selector"><span class="opt-val" id="optDiff">보통</span></div>
+  </div>
+  <div class="opt-row" onclick="toggleRule('mungtta')">
+    <span>멍텅구리 따블 (열끗 7장+ 2배)</span>
+    <div class="opt-selector"><span class="opt-val" id="optMungtta">있음</span></div>
+  </div>
+  <div class="opt-row" onclick="toggleRule('AutoGukjin')">
+    <span>국진(9월 열끗) 쌍피 전환</span>
+    <div class="opt-selector"><span class="opt-val" id="optGukjin">선택</span></div>
+  </div>
+  <div class="opt-row" onclick="openGalleryModal()">
+    <span>족보 및 48장 화투패 보기</span>
+    <div class="opt-selector"><span class="opt-val">보기</span></div>
+  </div>
+  <div class="opt-row" id="rowRounds" onclick="cycleRounds()">
+    <span>대국 수</span>
+    <div class="opt-selector"><span class="opt-val" id="optRounds">3회전</span></div>
+  </div>
+</div>
+  </div>
+
+  <div id="gameScreen" class="hidden">
+    <div class="side-col">
+      <div class="silk-mat left-mat" id="playerMat">
+        <div style="display:none;"><span id="pCapCount"></span><span id="cCapCount"></span></div>
+        <div class="mat-tab-container left-tabs">
+          <div class="mat-tab">광</div>
+          <div class="mat-tab">열끗</div>
+          <div class="mat-tab">띠</div>
+          <div class="mat-tab" id="pPiLabel">피</div>
+        </div>
+        <div class="mat-content">
+          <div class="cap-cards" id="pCapKwang"></div>
+          <div class="cap-cards" id="pCapTane"></div>
+          <div class="cap-cards" id="pCapTan"></div>
+          <div class="cap-cards" id="pCapPi"></div>
+        </div>
+      </div>
+
+      <div class="side-controls">
+        <button class="ui-btn" onclick="openGalleryModal()">
+          <span>맞고 족보 / 화투 48장 도감</span>
+        </button>
+        <button class="ui-btn" onclick="toggleAssist()">
+          <span>어시스트</span><span class="key-pill" id="assistBadge" style="background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff;border-color:rgba(255,255,255,0.4);">ON</span>
+        </button>
+      </div>
+
+      <div class="profile-box" id="pProfile">
+        <div>
+          <div class="p-name"><span>플레이어</span><span class="turn-tag" id="pRoleTag">선공</span></div>
+          <div style="display:none;" id="roundText">제 1 회전 / 1 회전</div>
+        </div>
+        <div class="p-score"><span id="pTotalScore">0</span>점</div>
+      </div>
+    </div>
+
+    <div class="center-col">
+      <div class="hand-zone cpu-hand" id="cpuHand"></div>
+
+      <div class="runner-wrap">
+        <div class="runner-mat">
+          <div class="deck-area">
+            <div class="deck-stack" id="deckStack" onclick="onDeckClick()">
+              <span class="deck-count" id="deckCount">20</span>
+            </div>
+          </div>
+          <div class="field-grid" id="fieldGrid"></div>
+
+          <div id="dealerOverlay" class="hidden">
+            <div style="font-size:14px;font-weight:900;color:#1e1b18;text-shadow:0 1px 0 rgba(255,255,255,0.92);">
+              밤일낮장 선 정하기 — 패를 1장 선택해 주십시오
+            </div>
+            <div class="dealer-cards" id="dealerCards"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hand-zone player-hand" id="playerHand"></div>
+    </div>
+
+    <div class="side-col">
+      <div class="side-controls">
+        <button class="ui-btn" onclick="autoPlayTurn()">
+          <span>한 수 자동 치기</span><span class="key-pill" style="background:rgba(255,228,230,0.92);color:#be123c;border:none;">AUTO</span>
+        </button>
+        <button class="ui-btn" onclick="backToTitle()">
+          <span>타이틀로</span>
+        </button>
+      </div>
+
+      <div class="profile-box" id="cProfile">
+        <div>
+          <div class="p-name"><span>상대 (AI)</span><span class="turn-tag" id="cRoleTag" style="background:#a1a1aa;color:#fff;">후공</span></div>
+          <div style="display:none;" id="turnNotice">대기 중</div>
+        </div>
+        <div class="p-score"><span id="cTotalScore">0</span>점</div>
+      </div>
+
+      <div class="silk-mat right-mat" id="cpuMat">
+        <div class="mat-content">
+          <div class="cap-cards" id="cCapKwang" style="justify-content: flex-end;"></div>
+          <div class="cap-cards" id="cCapTane" style="justify-content: flex-end;"></div>
+          <div class="cap-cards" id="cCapTan" style="justify-content: flex-end;"></div>
+          <div class="cap-cards" id="cCapPi" style="justify-content: flex-end;"></div>
+        </div>
+        <div class="mat-tab-container right-tabs">
+          <div class="mat-tab">광</div>
+          <div class="mat-tab">열끗</div>
+          <div class="mat-tab">띠</div>
+          <div class="mat-tab" id="cPiLabel">피</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="centerBanner" class="hidden">
+    <div class="banner-main" id="bannerMain">선 정하기</div>
+    <div class="banner-sub" id="bannerSub">패를 선택해 주십시오</div>
+  </div>
+
+  <div id="fxLayer"></div>
+
+  <div id="gostopModal" class="modal-backdrop hidden">
+    <div class="gostop-dialog">
+      <div id="gsTitle" style="font-size:18px;font-weight:900;color:#be123c;text-align:center;">7점 이상 도달!</div>
+      <div id="gsYakuList" class="yaku-list" style="color:#1e1b18;font-size:14px;"></div>
+      <div class="gostop-text" id="gsQuestionText">「고(GO)」를 외치고 계속하시겠습니까, 아니면 「스톱(STOP)」하시겠습니까?</div>
+      <div class="gostop-actions">
+        <button class="btn-go" onclick="resolveGoStop(true)">고 (GO)</button>
+        <button class="btn-stop" onclick="resolveGoStop(false)">스톱 ( 승리 )</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gukjinModal" class="modal-backdrop hidden">
+    <div class="gostop-dialog">
+      <div style="font-size:18px;font-weight:900;color:#be123c;text-align:center;">9월 국진(술잔) 선택</div>
+      <div class="gostop-text">9월 국진 패를 어떻게 사용하시겠습니까?</div>
+      <div class="gostop-actions">
+        <button class="btn-go" onclick="resolveGukjinChoice(true)">쌍피(2피)로 이동</button>
+        <button class="btn-stop" onclick="resolveGukjinChoice(false)">열끗으로 유지</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="galleryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeGalleryModal()">
+    <div class="modal-card" style="max-width: 680px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="modal-title">맞고 도감 (족보 및 화투패)</div>
+        <button class="ui-btn" onclick="closeGalleryModal()">닫기 </button>
+      </div>
+      
+      <div style="display:flex; gap: 8px; margin: 12px 0;">
+        <button class="btn-sub" id="btnTabJokbo" onclick="switchGalleryTab('jokbo')" style="flex:1; background:linear-gradient(135deg,#f43f5e,#be123c); border-color:#e11d48; color:#fff;">족보 (점수 계산)</button>
+        <button class="btn-sub" id="btnTabCards" onclick="switchGalleryTab('cards')" style="flex:1;">48장 화투패 (월별)</button>
+      </div>
+
+      <div id="jokboView" class="hidden" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div id="cardsView" class="hidden">
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="shakeModal" class="modal-backdrop hidden">
+    <div class="gostop-dialog">
+      <div style="font-size:18px;font-weight:900;color:#be123c;text-align:center;">흔들기</div>
+      <div class="gostop-text" id="shakeText">같은 월 패 3장을 들고 있습니다. 흔드시겠습니까? (승리 시 점수 2배)</div>
+      <div class="gostop-actions">
+        <button class="btn-go" onclick="resolveShakeChoice(true)">흔들기 (2배)</button>
+        <button class="btn-stop" onclick="resolveShakeChoice(false)">흔들지 않음</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="gostop-dialog" style="width:460px; max-width:94%; gap:14px;">
+      <div id="resTitle" style="font-size:20px;font-weight:900;color:#be123c;text-align:center;">게임 종료! 최종 점수</div>
+      <div id="resYakuList" class="yaku-list" style="color:#1e1b18;font-size:13px;max-height:150px;overflow-y:auto;margin:4px 0;"></div>
+      <div id="resReceiptBox" style="background:rgba(255,255,255,0.78);border:1.5px dashed #fda4af;border-radius:12px;padding:12px 14px;color:#1e1b18;font-size:13px;line-height:1.6;"></div>
+      <div id="resFormulaBar" style="background:linear-gradient(135deg,#e11d48,#9f1239);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:10px;padding:10px 12px;text-align:center;font-size:13px;font-weight:900;letter-spacing:0.3px;box-shadow:0 4px 12px rgba(225,29,72,0.2);"></div>
+      <div class="gostop-actions" style="margin-top:4px;">
+        <button class="btn-stop" id="resConfirmBtn" onclick="resolveResultModal()">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="hwatu-images.js"></script>
+<script>
+let isTwoPlayer = false;
+let gameSessionId = 0;
+// 48장 중 랜덤으로 4장을 뽑아 타이틀 화면의 부채꼴 패에 렌더링하는 함수
+function randomizeFanCards() {
+  const fanWrap = document.getElementById('fanCards');
+  if (!fanWrap || typeof CARDS === 'undefined') return;
+  
+  // 48장 화투패 복사 후 무작위 섞기 (Fisher-Yates Shuffle)
+  const shuffled = [...CARDS];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  
+  // 앞에서부터 4장 선택하여 HTML 갱신
+  const selected = shuffled.slice(0, 4);
+  fanWrap.innerHTML = selected.map(c => `
+    <div class="fan-card">
+      ${renderCardSVG(c.id)}
+    </div>
+  `).join('');
+}
+
+function toggleGameMode() {
+  playSfx('deal');
+  isTwoPlayer = !isTwoPlayer;
+  const modeBadge = document.getElementById('modeBadge');
+  const rowDiff = document.getElementById('rowDiff');
+  if(isTwoPlayer) {
+    modeBadge.innerText = '둘이서';
+    modeBadge.style.background = 'linear-gradient(135deg, #e11d48 0%, #9f1239 100%)';
+    modeBadge.style.color = '#fff';
+    rowDiff.classList.add('disabled');
+  } else {
+    modeBadge.innerText = '혼자서';
+    modeBadge.style.background = 'linear-gradient(135deg, #f43f5e 0%, #be123c 100%)';
+    modeBadge.style.color = '#fff';
+    rowDiff.classList.remove('disabled');
+  }
+}
+
+
+function switchGalleryTab(tab) {
+  if (tab === 'jokbo') {
+    document.getElementById('jokboView').classList.remove('hidden');
+    document.getElementById('cardsView').classList.add('hidden');
+  } else {
+    document.getElementById('jokboView').classList.add('hidden');
+    document.getElementById('cardsView').classList.remove('hidden');
+  }
+  document.getElementById('btnTabJokbo').style.background = tab === 'jokbo' ? 'linear-gradient(135deg,#f43f5e,#be123c)' : 'rgba(255,255,255,0.68)';
+  document.getElementById('btnTabJokbo').style.borderColor = tab === 'jokbo' ? '#e11d48' : 'rgba(253,164,175,0.8)';
+  document.getElementById('btnTabJokbo').style.color = tab === 'jokbo' ? '#fff' : '#9f1239';
+  document.getElementById('btnTabCards').style.background = tab === 'cards' ? 'linear-gradient(135deg,#f43f5e,#be123c)' : 'rgba(255,255,255,0.68)';
+  document.getElementById('btnTabCards').style.borderColor = tab === 'cards' ? '#e11d48' : 'rgba(253,164,175,0.8)';
+  document.getElementById('btnTabCards').style.color = tab === 'cards' ? '#fff' : '#9f1239';
+}
+
+function openGalleryModal() {
+  document.getElementById('gostopModal').classList.add('hidden');
+  document.getElementById('gukjinModal').classList.add('hidden');
+  document.getElementById('galleryModal').classList.remove('hidden');
+  
+  const grid = document.getElementById('galleryGrid');
+  if (grid.innerHTML === '') {
+    const months = ['1월 (송학)', '2월 (매조)', '3월 (벚꽃)', '4월 (흑싸리)', '5월 (난초)', '6월 (모란)', '7월 (홍싸리)', '8월 (공산)', '9월 (국진)', '10월 (단풍)', '11월 (오동)', '12월 (비)'];
+    let htmlStr = '<div style="display:flex; flex-direction:column; gap:8px;">';
+    
+    for (let m = 1; m <= 12; m++) {
+      const monthCards = [...CARDS].filter(c => c.m === m).sort((a,b) => a.id.localeCompare(b.id));
+      htmlStr += `
+        <div style="display:flex; background:rgba(255,255,255,0.74); border:1px solid rgba(254,205,211,0.9); border-radius:12px; padding:10px 14px; align-items:center; gap:16px;">
+          <div style="width:80px; flex-shrink:0; color:#1e1b18; font-size:12px; font-weight:900;">${months[m-1]}</div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            ${monthCards.map(c => `
+              <div style="width:34px;height:54px;background:rgba(255,255,255,0.85);border-radius:4px;box-shadow:0 3px 8px rgba(30,27,24,0.16); overflow:hidden;">
+                ${renderCardSVG(c.id)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    htmlStr += '</div>';
+    grid.innerHTML = htmlStr;
+    grid.style.display = 'block'; // Override grid styling if needed
+const jWrap = document.getElementById('jokboView');
+    const makeRow = (ids, title, points, desc) => `
+      <div style="display:flex; background:rgba(255,255,255,0.76); border:1px solid rgba(254,205,211,0.9); border-radius:12px; padding:10px 14px; align-items:center; gap:16px;">
+        <div style="display:flex; gap:3px; flex-shrink:0;">
+          ${ids.map(id => `<div style="width:30px;height:48px;background:rgba(255,255,255,0.85);border-radius:4px;box-shadow:0 3px 8px rgba(30,27,24,0.16); overflow:hidden;">${renderCardSVG(id)}</div>`).join('')}
+        </div>
+        <div style="width:52px; flex-shrink:0; text-align:center;">
+          <div style="color:#be123c; font-weight:900; font-size:13px; margin-bottom:3px;">${title}</div>
+          <div style="color:#e11d48; font-weight:900; font-size:11px;">${points}</div>
+        </div>
+        <div style="color:#3f3f46; font-size:11px; font-weight:600; flex:1; line-height:1.5;">${desc}</div>
+      </div>
+    `;
+
+    jWrap.innerHTML = `
+      ${makeRow(['m01-01','m03-01','m08-01','m11-01','m12-01'], '오광', '15점', '광패 5장을 모두 모은다.')}
+      ${makeRow(['m01-01','m03-01','m08-01','m11-01'], '사광', '4점', '비광 포함 여부와 관계없이 광패 4장을 모은다.')}
+      ${makeRow(['m01-01','m03-01','m08-01'], '삼광', '3점', '비광(12월 광)을 제외한 광패 3장을 모은다.')}
+      ${makeRow(['m01-01','m03-01','m12-01'], '비삼광', '2점', '비광(12월 광)을 포함하여 광패 3장을 모은다.')}
+      ${makeRow(['m02-01','m04-01','m08-02'], '고도리', '5점', '2월 매조, 4월 두견새, 8월 기러기 새 열끗패 3장을 모은다.')}
+      ${makeRow(['m01-02','m02-02','m03-02'], '홍단', '3점', '1월, 2월, 3월 홍단 띠패 3장을 모은다.')}
+      ${makeRow(['m06-02','m09-02','m10-02'], '청단', '3점', '6월, 9월, 10월 청단 띠패 3장을 모은다.')}
+      ${makeRow(['m04-02','m05-02','m07-02'], '초단', '3점', '4월, 5월, 7월 초단 띠패 3장을 모은다.')}
+      ${makeRow(['m04-01','m05-01','m06-01','m07-01','m09-01','m10-01','m12-02'], '열끗', '1점~', '열끗 5장부터 1점 (추가 1장당 +1점, 7장 이상 시 멍따 2배)')}
+      ${makeRow(['m01-02','m02-02','m03-02','m04-02','m05-02','m06-02','m07-02'], '띠', '1점~', '띠패 5장부터 1점 (추가 1장당 +1점)')}
+      ${makeRow(['m01-03','m01-04','m02-03','m02-04','m03-03','m03-04','m04-03'], '피', '1점~', '피 10장부터 1점 (추가 1장당 +1점, 쌍피/국진 2피 계산)')}
+    `;
+  }
+  switchGalleryTab('jokbo');
+}
+function closeGalleryModal() {
+  document.getElementById('galleryModal').classList.add('hidden');
+}
+
+const CARDS = [
+  { id:'m01-01', m:1, idx:1, type:'kwang', name:'1월 송학(광)' },
+  { id:'m01-02', m:1, idx:2, type:'tan', sub:'hong', name:'1월 홍단' },
+  { id:'m01-03', m:1, idx:3, type:'pi', pi:1, name:'1월 피1' },
+  { id:'m01-04', m:1, idx:4, type:'pi', pi:1, name:'1월 피2' },
+  { id:'m02-01', m:2, idx:1, type:'tane', godori:true, name:'2월 매조(열끗)' },
+  { id:'m02-02', m:2, idx:2, type:'tan', sub:'hong', name:'2월 홍단' },
+  { id:'m02-03', m:2, idx:3, type:'pi', pi:1, name:'2월 피1' },
+  { id:'m02-04', m:2, idx:4, type:'pi', pi:1, name:'2월 피2' },
+  { id:'m03-01', m:3, idx:1, type:'kwang', name:'3월 벚꽃(광)' },
+  { id:'m03-02', m:3, idx:2, type:'tan', sub:'hong', name:'3월 홍단' },
+  { id:'m03-03', m:3, idx:3, type:'pi', pi:1, name:'3월 피1' },
+  { id:'m03-04', m:3, idx:4, type:'pi', pi:1, name:'3월 피2' },
+  { id:'m04-01', m:4, idx:1, type:'tane', godori:true, name:'4월 두견새(열끗)' },
+  { id:'m04-02', m:4, idx:2, type:'tan', sub:'cho', name:'4월 초단' },
+  { id:'m04-03', m:4, idx:3, type:'pi', pi:1, name:'4월 피1' },
+  { id:'m04-04', m:4, idx:4, type:'pi', pi:1, name:'4월 피2' },
+  { id:'m05-01', m:5, idx:1, type:'tane', name:'5월 난초다리(열끗)' },
+  { id:'m05-02', m:5, idx:2, type:'tan', sub:'cho', name:'5월 초단' },
+  { id:'m05-03', m:5, idx:3, type:'pi', pi:1, name:'5월 피1' },
+  { id:'m05-04', m:5, idx:4, type:'pi', pi:1, name:'5월 피2' },
+  { id:'m06-01', m:6, idx:1, type:'tane', name:'6월 나비(열끗)' },
+  { id:'m06-02', m:6, idx:2, type:'tan', sub:'cheong', name:'6월 청단' },
+  { id:'m06-03', m:6, idx:3, type:'pi', pi:1, name:'6월 피1' },
+  { id:'m06-04', m:6, idx:4, type:'pi', pi:1, name:'6월 피2' },
+  { id:'m07-01', m:7, idx:1, type:'tane', name:'7월 멧돼지(열끗)' },
+  { id:'m07-02', m:7, idx:2, type:'tan', sub:'cho', name:'7월 초단' },
+  { id:'m07-03', m:7, idx:3, type:'pi', pi:1, name:'7월 피1' },
+  { id:'m07-04', m:7, idx:4, type:'pi', pi:1, name:'7월 피2' },
+  { id:'m08-01', m:8, idx:1, type:'kwang', name:'8월 공산달(광)' },
+  { id:'m08-02', m:8, idx:2, type:'tane', godori:true, name:'8월 기러기(열끗)' },
+  { id:'m08-03', m:8, idx:3, type:'pi', pi:1, name:'8월 피1' },
+  { id:'m08-04', m:8, idx:4, type:'pi', pi:1, name:'8월 피2' },
+  { id:'m09-01', m:9, idx:1, type:'tane', gukjin:true, pi:2, name:'9월 국진(열끗/쌍피)' },
+  { id:'m09-02', m:9, idx:2, type:'tan', sub:'cheong', name:'9월 청단' },
+  { id:'m09-03', m:9, idx:3, type:'pi', pi:1, name:'9월 피1' },
+  { id:'m09-04', m:9, idx:4, type:'pi', pi:1, name:'9월 피2' },
+  { id:'m10-01', m:10, idx:1, type:'tane', name:'10월 사슴(열끗)' },
+  { id:'m10-02', m:10, idx:2, type:'tan', sub:'cheong', name:'10월 청단' },
+  { id:'m10-03', m:10, idx:3, type:'pi', pi:1, name:'10월 피1' },
+  { id:'m10-04', m:10, idx:4, type:'pi', pi:1, name:'10월 피2' },
+  { id:'m11-01', m:11, idx:1, type:'kwang', name:'11월 오동(광)' },
+  { id:'m11-02', m:11, idx:2, type:'pi', pi:2, name:'11월 쌍피' },
+  { id:'m11-03', m:11, idx:3, type:'pi', pi:1, name:'11월 피1' },
+  { id:'m11-04', m:11, idx:4, type:'pi', pi:1, name:'11월 피2' },
+  { id:'m12-01', m:12, idx:1, type:'kwang', rain:true, name:'12월 비광' },
+  { id:'m12-02', m:12, idx:2, type:'tane', name:'12월 제비(열끗)' },
+  { id:'m12-03', m:12, idx:3, type:'tan', sub:'rain', name:'12월 비띠' },
+  { id:'m12-04', m:12, idx:4, type:'pi', pi:2, name:'12월 쌍피' }
+];
+
+function renderCardFallbackSVG(cardId) {
+  const c = CARDS.find(x => x.id === cardId);
+  if (!c) return '';
+  const mText = c.m + '월';
+  const typeText = c.type === 'kwang' ? '광' : c.type === 'tane' ? '열끗' : c.type === 'tan' ? '띠' : '피';
+  return `<svg class="card-svg" viewBox="0 0 103.2 168.2" style="background:#fff; border-radius:7px; border:1px solid rgba(255,255,255,0.45); width:100%; height:100%;">
+    <text x="50%" y="45%" font-size="26" text-anchor="middle" fill="#111827" font-weight="900">${mText}</text>
+    <text x="50%" y="75%" font-size="20" text-anchor="middle" fill="#dc2626" font-weight="900">${typeText}</text>
+  </svg>`;
+}
+
+function handleCardImgError(imgEl, cardId) {
+  const fallback = renderCardFallbackSVG(cardId);
+  if (fallback && imgEl && imgEl.parentNode) {
+    imgEl.outerHTML = fallback;
+  }
+}
+
+function renderCardSVG(cardId) {
+  if (cardId === 'back') {
+    return `<svg class="card-svg" viewBox="0 0 103.2 168.2">
+      <rect width="103.2" height="168.2" rx="7" fill="url(#hwatuBackPattern)"/>
+    </svg>`;
+  }
+  const src = (typeof USER_CARD_IMAGES !== 'undefined' && USER_CARD_IMAGES) ? USER_CARD_IMAGES[cardId] : null;
+  if (src) {
+    return `<img class="card-img" src="${src}" alt="${cardId}" draggable="false" onerror="handleCardImgError(this, '${cardId}')">`;
+  }
+  return renderCardFallbackSVG(cardId);
+}
+
+let audioCtx = null;
+function playSfx(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    if (type === 'slap') {
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.075, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.016));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.9, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.075);
+      noise.connect(g); g.connect(audioCtx.destination);
+      noise.start(now);
+
+      const osc = audioCtx.createOscillator();
+      const og = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.068);
+      og.gain.setValueAtTime(0.75, now);
+      og.gain.exponentialRampToValueAtTime(0.01, now + 0.068);
+      osc.connect(og); og.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.07);
+    } else if (type === 'deal' || type === 'zoom') {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(type === 'zoom' ? 420 : 260, now);
+      osc.frequency.exponentialRampToValueAtTime(type === 'zoom' ? 680 : 520, now + 0.08);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'yaku') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        g.gain.setValueAtTime(0.28, now + idx * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.008, now + idx * 0.08 + 0.35);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.36);
+      });
+    }
+  } catch (e) {}
+}
+
+const state = {
+  diff: '보통',
+  mungtta: true,
+  AutoGukjin: false,
+  assist: true,
+  round: 1,
+  maxRounds: 1,
+  carryMultiplier: 1,
+  pScore: 0,
+  cScore: 0,
+  turn: 'player',
+  busy: false,
+  deck: [],
+  field: [],
+  pHand: [],
+  cHand: [],
+  pCap: [],
+  cCap: [],
+  pGoCount: 0,
+  cGoCount: 0,
+  pLastScoredPts: 0,
+  cLastScoredPts: 0,
+  pShaken: false,
+  cShaken: false,
+  pGukjinAsPi: false,
+  cGukjinAsPi: false,
+  pGukjinAsked: false,
+  cGukjinAsked: false,
+  pendingGoStop: null,
+  selectingFieldCardIds: [],
+  fieldSelectResolver: null,
+  gukjinResolver: null,
+  resultResolver: null
+};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function getCardStrategicValue(c) {
+  if (!c) return 0;
+  if (c.type === 'kwang') return 50;
+  if (c.gukjin) return 35;
+  if (c.type === 'tane') return 25;
+  if (c.type === 'tan') return 18;
+  return (c.pi || 1) * 8;
+}
+
+function initTitleFan() {
+  const fan = document.getElementById('fanCards');
+  if (!fan) return;
+  const ids = ['m01-01', 'm03-01', 'm08-01', 'm12-01'];
+  fan.innerHTML = ids.map(id => `<div class="fan-card">${renderCardSVG(id)}</div>`).join('');
+}
+
+function cycleDiff() {
+  const list = ['약함', '보통', '강함'];
+  state.diff = list[(list.indexOf(state.diff) + 1) % list.length];
+  document.getElementById('optDiff').textContent = state.diff;
+  playSfx('deal');
+}
+
+function toggleRule(key) {
+  state[key] = !state[key];
+  if (key === 'mungtta') {
+    document.getElementById('optMungtta').textContent = state.mungtta ? '있음' : '없음';
+  } else {
+    document.getElementById('optGukjin').textContent = state.AutoGukjin ? '자동쌍피' : '선택';
+  }
+  playSfx('deal');
+}
+
+function toggleAssist() {
+  state.assist = !state.assist;
+  const b = document.getElementById('assistBadge');
+  b.textContent = state.assist ? 'ON' : 'OFF';
+  b.style.background = state.assist ? 'linear-gradient(135deg,#f43f5e,#be123c)' : '#e4e4e7';
+  b.style.color = state.assist ? '#fff' : '#52525b';
+  b.style.borderColor = state.assist ? 'rgba(255,255,255,0.4)' : 'rgba(212,212,216,0.8)';
+  renderAll();
+}
+
+function cancelFieldSelection() {
+  state.selectingFieldCardIds = [];
+  if (state.fieldSelectResolver) {
+    const r = state.fieldSelectResolver;
+    state.fieldSelectResolver = null;
+    r(null);
+  }
+  
+  const overlay = document.getElementById('fieldSelectOverlay');
+  if (overlay) overlay.remove();
+  
+  if (state.gukjinResolver) {
+    const gr = state.gukjinResolver;
+    state.gukjinResolver = null;
+    gr(false);
+  }
+  if (state.resultResolver) {
+    const rr = state.resultResolver;
+    state.resultResolver = null;
+    rr(true);
+  }
+  const rm = document.getElementById('resultModal');
+  if (rm) rm.classList.add('hidden');
+}
+
+async function backToTitle() {
+  gameSessionId++;
+  const mask = document.getElementById('fadeMask');
+  mask.classList.add('active');
+  await sleep(340);
+
+  cancelFieldSelection();
+  state.busy = false;
+  state.pendingGoStop = null;
+  document.getElementById('fxLayer').innerHTML = '';
+  document.getElementById('centerBanner').classList.add('hidden');
+  document.getElementById('dealerOverlay').classList.add('hidden');
+  document.getElementById('gostopModal').classList.add('hidden');
+  document.getElementById('gukjinModal').classList.add('hidden');
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('titleScreen').classList.remove('hidden');
+
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.style.display = 'block';
+
+  mask.classList.remove('active');
+}
+
+async function showBanner(main, sub = '', duration = 1050, sid = gameSessionId) {
+  if (sid !== gameSessionId) return;
+  const b = document.getElementById('centerBanner');
+  document.getElementById('bannerMain').innerHTML = main;
+  document.getElementById('bannerSub').innerHTML = sub;
+  b.classList.remove('hidden');
+  await sleep(duration);
+  if (sid !== gameSessionId) return;
+  b.classList.add('hidden');
+}
+
+async function startGame(skipDealer) {
+  const sid = ++gameSessionId;
+  playSfx('slap');
+  const mask = document.getElementById('fadeMask');
+  mask.classList.add('active');
+  await sleep(340);
+  if (sid !== gameSessionId) return;
+
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.style.display = 'none';
+
+  cancelFieldSelection();
+  document.getElementById('fxLayer').innerHTML = '';
+  document.getElementById('centerBanner').classList.add('hidden');
+  document.getElementById('dealerOverlay').classList.add('hidden');
+  document.getElementById('gostopModal').classList.add('hidden');
+  document.getElementById('gukjinModal').classList.add('hidden');
+
+  state.round = 1;
+  state.maxRounds = (typeof selectedRounds === 'number' && selectedRounds > 0) ? selectedRounds : 3;
+  state.carryMultiplier = 1;
+  state.pScore = 0;
+  state.cScore = 0;
+  document.getElementById('titleScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  mask.classList.remove('active');
+
+  if (skipDealer) {
+    state.turn = 'player';
+    startRound(sid);
+  } else {
+    setupDealerPhase();
+  }
+}
+
+let dealerPicks = [];
+function setupDealerPhase() {
+  state.busy = true;
+  dealerPicks = [];
+  state.pHand = []; state.cHand = []; state.field = [];
+  state.pCap = []; state.cCap = [];
+  state.dealerRandoms = null;
+  renderAll();
+
+  const overlay = document.getElementById('dealerOverlay');
+  const wrap = document.getElementById('dealerCards');
+  overlay.classList.remove('hidden');
+  
+  if (isTwoPlayer) {
+    overlay.querySelector('div').innerText = '선 정하기 — 플레이어 1이 패를 1장 선택해 주십시오';
+  } else {
+    overlay.querySelector('div').innerText = '선 정하기 — 패를 1장 선택해 주십시오';
+  }
+  
+  wrap.innerHTML = [0, 1, 2].map(idx => `
+    <div class="dealer-pick" id="dpick-${idx}" onclick="pickDealerCard(${idx})">
+      ${renderCardSVG('back')}
+    </div>
+  `).join('');
+}
+
+async function pickDealerCard(idx) {
+  const sid = gameSessionId;
+  
+  if (isTwoPlayer && dealerPicks.length >= 2) return;
+  if (!isTwoPlayer && dealerPicks.length >= 1) return;
+  
+  const pEl = document.getElementById('dpick-' + idx);
+  if (!pEl || pEl.dataset.opened) return;
+  pEl.dataset.opened = '1';
+  playSfx('slap');
+
+  if (!state.dealerRandoms) {
+    let m1 = Math.floor(Math.random() * 12) + 1;
+    let m2;
+    do { m2 = Math.floor(Math.random() * 12) + 1; } while (m1 === m2);
+    const c1 = CARDS.find(c => c.m === m1).id;
+    const c2 = CARDS.find(c => c.m === m2).id;
+    state.dealerRandoms = { m1, m2, c1, c2 };
+  }
+  const dr = state.dealerRandoms;
+  
+  if (isTwoPlayer) {
+    if (dealerPicks.length === 0) {
+      pEl.innerHTML = renderCardSVG(dr.c1) + `<div class="dealer-tag" style="background:linear-gradient(135deg,#f43f5e,#be123c);">P1: ${dr.m1}월</div>`;
+      dealerPicks.push(dr.m1);
+      document.querySelector('#dealerOverlay div').innerText = '선 정하기 — 플레이어 2가 패를 선택해 주십시오';
+    } else {
+      pEl.innerHTML = renderCardSVG(dr.c2) + `<div class="dealer-tag" style="background:linear-gradient(135deg,#e11d48,#881337);">P2: ${dr.m2}월</div>`;
+      dealerPicks.push(dr.m2);
+      await sleep(750);
+      if (sid !== gameSessionId) return;
+      document.getElementById('dealerOverlay').classList.add('hidden');
+      const p1m = dealerPicks[0];
+      const p2m = dealerPicks[1];
+      if (p1m < p2m) {
+        state.turn = 'player';
+        await showBanner('플레이어 1 선공!', `${p1m}월 vs ${p2m}월`, 950, sid);
+      } else {
+        state.turn = 'cpu';
+        await showBanner('플레이어 2 선공!', `${p1m}월 vs ${p2m}월`, 950, sid);
+      }
+      if (sid !== gameSessionId) return;
+      startRound(sid);
+    }
+  } else {
+    dealerPicks.push(dr.m1);
+    pEl.innerHTML = renderCardSVG(dr.c1) + `<div class="dealer-tag">플레이어: ${dr.m1}월</div>`;
+    
+    const cpuIdx = (idx + 1) % 3;
+    const cEl = document.getElementById('dpick-' + cpuIdx);
+    await sleep(340);
+    if (sid !== gameSessionId) return;
+    playSfx('slap');
+    cEl.dataset.opened = '1';
+    cEl.innerHTML = renderCardSVG(dr.c2) + `<div class="dealer-tag" style="background:#71717a;color:#fff;">상대: ${dr.m2}월</div>`;
+    dealerPicks.push(dr.m2);
+    
+    await sleep(750);
+    if (sid !== gameSessionId) return;
+    document.getElementById('dealerOverlay').classList.add('hidden');
+    
+    const p1m = dealerPicks[0];
+    const p2m = dealerPicks[1];
+    
+    if (p1m < p2m) {
+      state.turn = 'player';
+      await showBanner('플레이어 선공!', `${p1m}월 vs ${p2m}월`, 950, sid);
+    } else {
+      state.turn = 'cpu';
+      await showBanner('상대(AI) 선공!', `${p1m}월 vs ${p2m}월`, 950, sid);
+    }
+    if (sid !== gameSessionId) return;
+    startRound(sid);
+  }
+}
+
+async function startRound(sid = gameSessionId) {
+  if (sid !== gameSessionId) return;
+  cancelFieldSelection();
+  state.busy = true;
+  state.pGoCount = 0; state.cGoCount = 0;
+  state.pLastScoredPts = 0; state.cLastScoredPts = 0;
+  state.pShaken = false; state.cShaken = false;
+  state.pGukjinAsPi = state.AutoGukjin;
+  state.cGukjinAsPi = true;
+  state.pGukjinAsked = false;
+  state.cGukjinAsked = false;
+  state.pCap = []; state.cCap = [];
+  state.dealerRandoms = null;
+  state.pHand = []; state.cHand = [];
+  state.field = [];
+
+  let shuffled = [];
+  while (true) {
+    shuffled = [...CARDS].sort(() => Math.random() - 0.5);
+    const f8 = shuffled.slice(20, 28);
+    const fCounts = {};
+    f8.forEach(c => fCounts[c.m] = (fCounts[c.m] || 0) + 1);
+    // 바닥에 같은 달 4장이 깔리는 경우만 방지하고, 손패 총통(4장)은 정상 발생하도록 허용
+    if (!Object.values(fCounts).some(v => v === 4)) break;
+  }
+
+  const p10 = shuffled.slice(0, 10);
+  const c10 = shuffled.slice(10, 20);
+  const f8 = shuffled.slice(20, 28);
+  state.deck = shuffled.slice(28);
+
+  renderAll();
+
+  const baseSubText = isTwoPlayer ? '플레이어 1 vs 플레이어 2' : '플레이어 vs 상대 (맞고)';
+  const carryNote = state.carryMultiplier > 1 ? ` · 나가리판 ×${state.carryMultiplier}배 적용!` : '';
+  const turnName = state.turn === 'player' ? '플레이어' : (isTwoPlayer ? '상대' : '상대 (AI)');
+  if (state.round > 1) {
+    await showBanner(`제 ${state.round} 회전 (${turnName} 선공)`, baseSubText + carryNote, 1000, sid);
+  }
+  if (sid !== gameSessionId) return;
+
+  for (let step = 0; step < 4; step++) {
+    if (sid !== gameSessionId) return;
+    state.pHand.push(p10[step * 2], p10[step * 2 + 1]);
+    state.field.push(f8[step * 2], f8[step * 2 + 1]);
+    state.cHand.push(c10[step * 2], c10[step * 2 + 1]);
+    playSfx('deal');
+    renderAll();
+    await sleep(130);
+  }
+  state.pHand.push(p10[8], p10[9]);
+  state.cHand.push(c10[8], c10[9]);
+  renderAll();
+
+  // 패 분배 직후 총통(같은 달 4장) 감지
+  const pCounts = {}, cCounts = {};
+  state.pHand.forEach(c => pCounts[c.m] = (pCounts[c.m] || 0) + 1);
+  state.cHand.forEach(c => cCounts[c.m] = (cCounts[c.m] || 0) + 1);
+
+  const pChongtong = Object.keys(pCounts).find(m => pCounts[m] === 4);
+  const cChongtong = Object.keys(cCounts).find(m => cCounts[m] === 4);
+
+  if (pChongtong) {
+    playSfx('yaku');
+    await showBanner('총통 달성!', `플레이어가 ${pChongtong}월 패 4장을 보유하여 즉시 승리(10점)합니다!`, 1200, sid);
+    if (sid !== gameSessionId) return;
+    await finishRound('player', 10, { pts: 10, details: [{ name: `총통 달성 (${pChongtong}월 4장)`, pts: 10 }], kwangCount: 0, taneCount: 0, tanCount: 0, piCount: 0 }, sid, true);
+    return;
+  } else if (cChongtong) {
+    playSfx('yaku');
+    const cName = isTwoPlayer ? '플레이어 2' : '상대(AI)';
+    await showBanner('총통 달성!', `${cName}가 ${cChongtong}월 패 4장을 보유하여 즉시 승리(10점)합니다!`, 1200, sid);
+    if (sid !== gameSessionId) return;
+    await finishRound('cpu', 10, { pts: 10, details: [{ name: `총통 달성 (${cChongtong}월 4장)`, pts: 10 }], kwangCount: 0, taneCount: 0, tanCount: 0, piCount: 0 }, sid, true);
+    return;
+  }
+
+  state.busy = false;
+  renderAll();
+  if (state.turn === 'cpu' && !isTwoPlayer) {
+    await sleep(550);
+    if (sid !== gameSessionId) return;
+    cpuPlay();
+  }
+}
+
+function isPiCard(c, who) {
+  if (!c) return false;
+  if (c.type === 'pi') return true;
+  if (c.gukjin) {
+    return who === 'player' ? state.pGukjinAsPi : state.cGukjinAsPi;
+  }
+  return false;
+}
+
+function isTaneCard(c, who) {
+  if (!c) return false;
+  if (c.gukjin) {
+    return who === 'player' ? !state.pGukjinAsPi : !state.cGukjinAsPi;
+  }
+  return c.type === 'tane';
+}
+
+function syncHandDOM(wrap, handList, who, isP, fieldMonths) {
+  const showFront = (who === 'player') ? (!isTwoPlayer || isP) : (isTwoPlayer && !isP);
+  const existingMap = new Map();
+  Array.from(wrap.children).forEach(el => {
+    if (el.dataset && el.dataset.key) {
+      existingMap.set(el.dataset.key, el);
+    }
+  });
+
+  const desiredNodes = handList.map((c, idx) => {
+    const key = showFront ? `front-${c.id}` : `back-${c.id}`;
+    let el = existingMap.get(key);
+    if (!el) {
+      el = document.createElement('div');
+      el.dataset.key = key;
+      el.innerHTML = renderCardSVG(showFront ? c.id : 'back');
+    }
+    const canMatch = showFront && state.assist && fieldMonths.has(c.m);
+    if (who === 'cpu') {
+      if (showFront) {
+        el.className = `hand-slot playable-card${canMatch ? ' match-assist' : ''}`;
+        el.style.cursor = 'pointer';
+        el.id = `chand-${idx}`;
+        el.onmouseenter = () => highlightField(c.m);
+        el.onmouseleave = () => highlightField(0);
+        el.onclick = () => onCpuCardClick(idx);
+      } else {
+        el.className = 'hand-slot instant-hide';
+        el.style.cursor = '';
+        el.removeAttribute('id');
+        el.onmouseenter = null;
+        el.onmouseleave = null;
+        el.onclick = null;
+      }
+    } else {
+      if (showFront) {
+        el.className = `hand-slot${canMatch ? ' match-assist' : ''}`;
+        el.id = `phand-${idx}`;
+        el.onmouseenter = () => highlightField(c.m);
+        el.onmouseleave = () => highlightField(0);
+        el.onclick = () => onPlayerCardClick(idx);
+      } else {
+        el.className = 'hand-slot instant-hide';
+        el.removeAttribute('id');
+        el.onmouseenter = null;
+        el.onmouseleave = null;
+        el.onclick = null;
+      }
+    }
+    return el;
+  });
+
+  // Remove nodes that are no longer in hand
+  Array.from(wrap.children).forEach(child => {
+    if (!desiredNodes.includes(child)) {
+      wrap.removeChild(child);
+    }
+  });
+
+  // Insert or reorder only if necessary so hovered node is never detached
+  desiredNodes.forEach((node, i) => {
+    if (wrap.children[i] !== node) {
+      wrap.insertBefore(node, wrap.children[i] || null);
+    }
+  });
+}
+
+function renderAll() {
+  const multBadge = state.carryMultiplier > 1 ? ` (×${state.carryMultiplier}배)` : '';
+  document.getElementById('roundText').textContent = `제 ${state.round} 회전 / ${state.maxRounds} 회전${multBadge}`;
+  document.getElementById('pTotalScore').textContent = state.pScore;
+  document.getElementById('cTotalScore').textContent = state.cScore;
+  document.getElementById('deckCount').textContent = state.deck.length;
+
+  const isP = state.turn === 'player';
+  document.getElementById('pProfile').classList.toggle('active-turn', isP);
+  document.getElementById('cProfile').classList.toggle('active-turn', !isP);
+  const pTags = [];
+  if (state.pGoCount > 0) pTags.push(`${state.pGoCount}고`);
+  if (state.pShaken) pTags.push('흔듦');
+  document.getElementById('pRoleTag').textContent = pTags.length ? pTags.join('·') : (isP ? '내 차례' : '대기');
+  document.getElementById('pRoleTag').style.background = isP ? 'linear-gradient(135deg,#f43f5e,#be123c)' : '#a1a1aa';
+  document.getElementById('pRoleTag').style.color = '#fff';
+  
+  const cTags = [];
+  if (state.cGoCount > 0) cTags.push(`${state.cGoCount}고`);
+  if (state.cShaken) cTags.push('흔듦');
+  if (isTwoPlayer) {
+    document.getElementById('cProfile').querySelector('.p-name span').textContent = '플레이어 2';
+    document.getElementById('cRoleTag').textContent = cTags.length ? cTags.join('·') : (!isP ? '내 차례' : '대기');
+    document.getElementById('turnNotice').textContent = isP ? '아래 손패를 클릭해 치세요!' : '위 손패를 클릭해 치세요!';
+  } else {
+    document.getElementById('cProfile').querySelector('.p-name span').textContent = '상대 (AI)';
+    document.getElementById('cRoleTag').textContent = cTags.length ? cTags.join('·') : (!isP ? '공격 중' : '대기');
+    document.getElementById('turnNotice').textContent = isP ? '아래 손패를 클릭해 치세요!' : '상대가 수를 생각 중...';
+  }
+  document.getElementById('cRoleTag').style.background = !isP ? 'linear-gradient(135deg,#f43f5e,#be123c)' : '#a1a1aa';
+  document.getElementById('cRoleTag').style.color = '#fff';
+
+  const fieldMonths = new Set(state.field.map(c => c.m));
+
+  const cWrap = document.getElementById('cpuHand');
+  syncHandDOM(cWrap, state.cHand, 'cpu', isP, fieldMonths);
+
+  const fWrap = document.getElementById('fieldGrid');
+  const groups = {};
+  const activeMonths = [];
+  state.field.forEach(c => {
+    if (!groups[c.m]) {
+        groups[c.m] = [];
+        activeMonths.push(c.m);
+    }
+    groups[c.m].push(c);
+  });
+
+  fWrap.innerHTML = activeMonths.map(m => {
+    const g = groups[m];
+    const w = 48 + (g.length - 1) * 15;
+    let groupHtml = `<div id="fgroup-${m}" style="position:relative; width:${w}px; height:78px; transition: transform 0.2s, opacity 0.2s; border-radius:5px;">`;
+    g.forEach((c, idx) => {
+      groupHtml += `<div class="field-slot has-card"
+                    style="position:absolute; left:${idx * 15}px; top:0; z-index:${idx}; box-shadow:-2px 2px 5px rgba(0,0,0,0.5);">
+                    ${renderCardSVG(c.id)}
+               </div>`;
+    });
+    if (g.length === 3) {
+      groupHtml += `<div class="ppeok-badge" style="right:0;">뻑</div>`;
+    }
+    groupHtml += `</div>`;
+    return groupHtml;
+  }).join('');
+
+  const pWrap = document.getElementById('playerHand');
+  syncHandDOM(pWrap, state.pHand, 'player', isP, fieldMonths);
+
+  renderCaptures('p', state.pCap, 'player');
+  renderCaptures('c', state.cCap, 'cpu');
+}
+
+function highlightField(month) {
+  if (state.selectingFieldCardIds.length > 0) return;
+  for (let i = 1; i <= 12; i++) {
+    const el = document.getElementById('fgroup-' + i);
+    if (el) {
+      el.style.transform = (month > 0 && i === month) ? 'scale(1.07)' : 'scale(1)';
+      el.style.boxShadow = (month > 0 && i === month) ? '0 0 0 3px #f87171, 0 0 20px rgba(239,68,68,0.72)' : 'none';
+      el.style.zIndex = (month > 0 && i === month) ? '20' : '1';
+    }
+  }
+}
+
+function promptShakeChoice(month, sid) {
+  return new Promise(resolve => {
+    if (sid !== gameSessionId) return resolve(false);
+    state.shakeResolver = resolve;
+    document.getElementById('shakeText').innerText = `${month}월 패 3장을 들고 있습니다. 흔드시겠습니까? (승리 시 2배)`;
+    document.getElementById('shakeModal').classList.remove('hidden');
+  });
+}
+function resolveShakeChoice(choice) {
+  document.getElementById('shakeModal').classList.add('hidden');
+  if (state.shakeResolver) {
+    const r = state.shakeResolver;
+    state.shakeResolver = null;
+    r(choice);
+  }
+}
+
+function promptPlayerFieldChoice(matchCards, sid, isDeckDraw = false) {
+  return new Promise(resolve => {
+    if (sid !== gameSessionId) {
+      resolve(null);
+      return;
+    }
+    state.fieldSelectResolver = resolve;
+    
+    const fx = document.getElementById('fxLayer');
+    const month = matchCards[0].m;
+    const targetRect = getTargetRect(month);
+    
+    const targetGroup = document.getElementById('fgroup-' + month);
+    // targetGroup.style.opacity removed so it doesn't blink
+    
+    const overlay = document.createElement('div');
+    overlay.id = 'fieldSelectOverlay';
+    overlay.style.position = 'fixed';
+    overlay.style.inset = '0';
+    overlay.style.zIndex = '60';
+    overlay.style.background = 'rgba(255, 241, 242, 0.76)';
+    overlay.style.backdropFilter = 'blur(12px)';
+    overlay.style.opacity = '0';
+    overlay.style.transition = 'opacity 0.2s';
+    overlay.style.pointerEvents = 'auto'; // FIX: make it clickable
+    
+    const title = document.createElement('div');
+    title.innerText = '가져올 패를 선택하세요';
+    title.style.position = 'absolute';
+    title.style.top = '25%';
+    title.style.left = '50%';
+    title.style.transform = 'translate(-50%, -50%)';
+    title.style.color = '#1e1b18';
+    title.style.fontSize = '22px';
+    title.style.fontWeight = '900';
+    title.style.textShadow = '0 1px 0 rgba(255,255,255,0.92)';
+    
+        const cancelBtn = document.createElement('button');
+    if (isDeckDraw) cancelBtn.style.display = 'none';
+    cancelBtn.innerText = '취소 (되돌리기)';
+    cancelBtn.style.position = 'absolute';
+    cancelBtn.style.bottom = '20%';
+    cancelBtn.style.left = '50%';
+    cancelBtn.style.transform = 'translateX(-50%)';
+    cancelBtn.style.padding = '12px 24px';
+    cancelBtn.style.fontSize = '16px';
+    cancelBtn.style.fontWeight = '900';
+    cancelBtn.style.background = 'rgba(255, 255, 255, 0.9)';
+    cancelBtn.style.color = '#be123c';
+    cancelBtn.style.border = '1.5px solid #fda4af';
+    cancelBtn.style.borderRadius = '99px';
+    cancelBtn.style.cursor = 'pointer';
+    cancelBtn.style.backdropFilter = 'blur(10px)';
+    cancelBtn.style.boxShadow = '0 8px 20px rgba(225, 29, 72, 0.16)';
+    
+    cancelBtn.onclick = () => {
+        if (!state.fieldSelectResolver) return;
+        const r = state.fieldSelectResolver;
+        state.fieldSelectResolver = null;
+        overlay.remove();
+        clones.forEach(cl => cl.remove());
+        r(null);
+    };
+    
+    overlay.appendChild(title);
+    overlay.appendChild(cancelBtn);
+    fx.appendChild(overlay);
+    
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    
+    const clones = [];
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+    const spacing = 100;
+    
+    matchCards.forEach((c, idx) => {
+        const fly = document.createElement('div');
+        fly.className = 'flying-card';
+        fly.innerHTML = renderCardSVG(c.id);
+        fly.style.left = `${targetRect.left + (idx * 15)}px`;
+        fly.style.top = `${targetRect.top}px`;
+        fly.style.width = `${targetRect.width > 49 ? 49 : targetRect.width}px`;
+        fly.style.height = `${targetRect.height}px`;
+        fly.style.zIndex = '65';
+        fly.style.cursor = 'pointer';
+        fly.style.pointerEvents = 'auto'; // FIX: make card clickable
+        fly.style.transition = 'all 1.0s cubic-bezier(0.22, 0.9, 0.32, 1)';
+        
+        fly.onclick = () => {
+            if (!state.fieldSelectResolver) return;
+            const r = state.fieldSelectResolver;
+            state.fieldSelectResolver = null;
+            
+            overlay.style.opacity = '0';
+            clones.forEach(cl => cl.style.transform = 'scale(0.8)');
+            clones.forEach(cl => cl.style.opacity = '0');
+            playSfx('slap');
+            
+            setTimeout(() => {
+                overlay.remove();
+                clones.forEach(cl => cl.remove());
+                if (targetGroup) targetGroup.style.opacity = '1';
+                r(c);
+            }, 200);
+        };
+        
+        fx.appendChild(fly);
+        clones.push(fly);
+        
+        setTimeout(() => {
+            const offsetX = (idx - (matchCards.length - 1) / 2) * spacing;
+            fly.style.left = `${centerX + offsetX - 35}px`;
+            fly.style.top = `${centerY - 57}px`;
+            fly.style.width = '70px';
+            fly.style.height = '114px';
+            fly.style.boxShadow = '0 0 0 3px #f87171, 0 0 20px rgba(239,68,68,0.68)';
+            fly.style.overflow = 'visible';
+            
+            const badge = document.createElement('div');
+            badge.innerText = '선택';
+            badge.style.position = 'absolute';
+            badge.style.bottom = '-22px';
+            badge.style.left = '50%';
+            badge.style.transform = 'translateX(-50%)';
+            badge.style.background = 'rgba(24, 12, 16, 0.86)';
+            badge.style.backdropFilter = 'blur(8px)';
+            badge.style.webkitBackdropFilter = 'blur(8px)';
+            badge.style.color = '#fda4af';
+            badge.style.border = '1px solid rgba(248, 113, 113, 0.68)';
+            badge.style.fontSize = '11px';
+            badge.style.fontWeight = '800';
+            badge.style.padding = '2px 10px';
+            badge.style.borderRadius = '99px';
+            badge.style.boxShadow = '0 3px 8px rgba(0,0,0,0.42)';
+            badge.style.whiteSpace = 'nowrap';
+            fly.appendChild(badge);
+        }, 50);
+    });
+  });
+}
+
+function promptGukjinChoice(sid) {
+  return new Promise(resolve => {
+    if (sid !== gameSessionId) {
+      resolve(false);
+      return;
+    }
+    state.gukjinResolver = resolve;
+    document.getElementById('gukjinModal').classList.remove('hidden');
+  });
+}
+
+function resolveGukjinChoice(useAsPi) {
+  document.getElementById('gukjinModal').classList.add('hidden');
+  if (state.gukjinResolver) {
+    const r = state.gukjinResolver;
+    state.gukjinResolver = null;
+    r(useAsPi);
+  }
+}
+
+function toggleGukjinMode(who) {
+  if (who === 'player') {
+    state.pGukjinAsPi = !state.pGukjinAsPi;
+  } else {
+    state.cGukjinAsPi = !state.cGukjinAsPi;
+  }
+  playSfx('deal');
+  renderAll();
+}
+
+function chooseBestFieldCardForAI(matchCards) {
+  let bestCard = matchCards[0];
+  let bestVal = -1;
+  matchCards.forEach(c => {
+    const val = getCardStrategicValue(c);
+    if (val > bestVal) {
+      bestVal = val;
+      bestCard = c;
+    }
+  });
+  return bestCard;
+}
+
+function renderCaptures(prefix, capList, who) {
+  const kwang = capList.filter(c => c.type === 'kwang');
+  const tane = capList.filter(c => isTaneCard(c, who));
+  const tan = capList.filter(c => c.type === 'tan');
+  const pi = capList.filter(c => isPiCard(c, who));
+  const piPts = pi.reduce((sum, c) => sum + (c.pi || 1), 0);
+
+  const countEl = document.getElementById(prefix + 'CapCount');
+  if (countEl) countEl.textContent = `${capList.length}장`;
+
+  document.getElementById(prefix + 'PiLabel').innerHTML = `피<span style="text-combine-upright: all;">${piPts}</span>`;
+
+  const toMini = list => list.map(c => {
+    if (c.gukjin) {
+      return `<div class="mini-card" style="cursor:pointer;outline:1.5px solid rgba(248,113,113,0.85);" title="클릭하여 열끗/쌍피 전환" onclick="toggleGukjinMode('${who}')">${renderCardSVG(c.id)}</div>`;
+    }
+    return `<div class="mini-card">${renderCardSVG(c.id)}</div>`;
+  }).join('');
+  document.getElementById(prefix + 'CapKwang').innerHTML = toMini(kwang);
+  document.getElementById(prefix + 'CapTane').innerHTML = toMini(tane);
+  document.getElementById(prefix + 'CapTan').innerHTML = toMini(tan);
+  document.getElementById(prefix + 'CapPi').innerHTML = toMini(pi);
+}
+
+function getTargetRect(month) {
+  const el = document.getElementById('fgroup-' + month);
+  if (el) return el.getBoundingClientRect();
+  const grid = document.getElementById('fieldGrid');
+  const dummy = document.createElement('div');
+  dummy.style.width = '48px';
+  dummy.style.height = '78px';
+  grid.appendChild(dummy);
+  const rect = dummy.getBoundingClientRect();
+  dummy.remove();
+  return rect;
+}
+
+async function animateCardSlap(card, startRect, targetMonth, sid = gameSessionId, keepOnField = false) {
+  if (sid !== gameSessionId) return;
+  const fx = document.getElementById('fxLayer');
+  const targetRect = getTargetRect(targetMonth);
+
+  const fly = document.createElement('div');
+  fly.className = 'flying-card';
+  fly.innerHTML = renderCardSVG(card.id);
+  fly.style.left = `${startRect.left}px`;
+  fly.style.top = `${startRect.top}px`;
+  fly.style.width = `${startRect.width > 49 ? 49 : startRect.width}px`;
+  fly.style.height = `${startRect.height}px`;
+  fx.appendChild(fly);
+
+  playSfx('zoom');
+  await sleep(20);
+  if (sid !== gameSessionId) { fly.remove(); return; }
+  const previewX = window.innerWidth * 0.5 - 46;
+  const previewY = window.innerHeight * 0.62 - 74;
+  fly.style.left = `${previewX}px`;
+  fly.style.top = `${previewY}px`;
+  fly.style.width = `92px`;
+  fly.style.height = `150px`;
+  fly.style.transform = `scale(1.12) rotate(-3deg)`;
+  await sleep(320);
+  if (sid !== gameSessionId) { fly.remove(); return; }
+
+  fly.style.left = `${targetRect.left + 8}px`;
+  fly.style.top = `${targetRect.top + 6}px`;
+  fly.style.width = `48px`;
+  fly.style.height = `78px`;
+  fly.style.transform = `scale(1) rotate(8deg)`;
+  await sleep(240);
+  if (sid !== gameSessionId) { fly.remove(); return; }
+
+  playSfx('slap');
+  const ring = document.createElement('div');
+  ring.className = 'slap-ring';
+  ring.style.left = `${targetRect.left + 24}px`;
+  ring.style.top = `${targetRect.top + 39}px`;
+  fx.appendChild(ring);
+
+  if (keepOnField) {
+    if (state.tempSlapCard) state.tempSlapCard.remove();
+    state.tempSlapCard = fly;
+  } else {
+    fly.remove();
+  }
+  setTimeout(() => {
+    if (ring) ring.remove();
+  }, 260);
+}
+
+async function animateCardMoveOnly(card, startRect, targetMonth, sid = gameSessionId) {
+  if (sid !== gameSessionId) return;
+  const fx = document.getElementById('fxLayer');
+  const targetRect = getTargetRect(targetMonth);
+
+  const fly = document.createElement('div');
+  fly.className = 'flying-card';
+  fly.innerHTML = renderCardSVG(card.id);
+  fly.style.left = `${startRect.left}px`;
+  fly.style.top = `${startRect.top}px`;
+  fly.style.width = `${startRect.width}px`;
+  fly.style.height = `${startRect.height}px`;
+  fx.appendChild(fly);
+
+  playSfx('deal');
+  await sleep(20);
+  if (sid !== gameSessionId) { fly.remove(); return; }
+  fly.style.left = `${targetRect.left}px`;
+  fly.style.top = `${targetRect.top}px`;
+  fly.style.width = `${targetRect.width}px`;
+  fly.style.height = `${targetRect.height}px`;
+  await sleep(220);
+  if (sid !== gameSessionId) { fly.remove(); return; }
+
+  playSfx('slap');
+  fly.remove();
+}
+
+function onDeckClick() {
+  if (state.busy || state.turn !== 'player') return;
+  if (state.pHand.length > 0) {
+    showBanner('손패를 먼저 내주세요', '손에 남은 패가 있습니다', 800, gameSessionId);
+    return;
+  }
+  executeTurn('player', -1, false);
+}
+
+async function onCpuCardClick(handIdx) {
+  if (state.busy || state.turn !== 'cpu' || !isTwoPlayer) return;
+  await executeTurn('cpu', handIdx, false);
+}
+
+async function onPlayerCardClick(handIdx) {
+  if (state.busy || state.turn !== 'player') return;
+  await executeTurn('player', handIdx, false);
+}
+
+async function autoPlayTurn() {
+  if (state.busy) return;
+  const hand = state.turn === 'player' ? state.pHand : state.cHand;
+  if (hand.length === 0) {
+    await executeTurn(state.turn, -1, true);
+    return;
+  }
+  if (state.turn === 'player') {
+    const fMonths = new Set(state.field.map(c => c.m));
+    let idx = state.pHand.findIndex(c => fMonths.has(c.m));
+    if (idx < 0) idx = 0;
+    if (idx >= 0 && state.pHand[idx]) await executeTurn('player', idx, true);
+  } else if (state.turn === 'cpu' && isTwoPlayer) {
+    const fMonths = new Set(state.field.map(c => c.m));
+    let idx = state.cHand.findIndex(c => fMonths.has(c.m));
+    if (idx < 0) idx = 0;
+    if (idx >= 0 && state.cHand[idx]) await executeTurn('cpu', idx, true);
+  }
+}
+
+async function cpuPlay() {
+  if (state.busy) return;
+  if (isTwoPlayer) return;
+  if (state.cHand.length === 0) {
+    await executeTurn('cpu', -1, true);
+    return;
+  }
+  const fMonths = new Set(state.field.map(c => c.m));
+  let bestIdx = -1;
+  let bestScore = -1;
+  state.cHand.forEach((c, i) => {
+    if (fMonths.has(c.m)) {
+      const mCards = state.field.filter(sc => sc.m === c.m);
+      const maxFieldVal = Math.max(...mCards.map(sc => getCardStrategicValue(sc)));
+      const score = getCardStrategicValue(c) + maxFieldVal;
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+  });
+  if (bestIdx < 0) bestIdx = 0;
+  await executeTurn('cpu', bestIdx, true);
+}
+
+function stealPiFromOpponent(who, count = 1) {
+  const oppCap = who === 'player' ? state.cCap : state.pCap;
+  const myCap = who === 'player' ? state.pCap : state.cCap;
+  const oppWho = who === 'player' ? 'cpu' : 'player';
+  const stolenCards = [];
+
+  for (let n = 0; n < count; n++) {
+    let piIdx = oppCap.findIndex(c => c.type === 'pi' && (c.pi || 1) === 1);
+    if (piIdx === -1) {
+      piIdx = oppCap.findIndex(c => isPiCard(c, oppWho));
+    }
+    if (piIdx !== -1) {
+      const stolen = oppCap.splice(piIdx, 1)[0];
+      myCap.push(stolen);
+      stolenCards.push(stolen);
+    }
+  }
+  return stolenCards;
+}
+
+async function animatePiSteal(who, stolenCards, sid = gameSessionId) {
+  if (!stolenCards || stolenCards.length === 0 || sid !== gameSessionId) return;
+  const fromEl = document.getElementById(who === 'player' ? 'cCapPi' : 'pCapPi');
+  const toEl = document.getElementById(who === 'player' ? 'pCapPi' : 'cCapPi');
+  if (!fromEl || !toEl) return;
+
+  const fromRect = fromEl.getBoundingClientRect();
+  const toRect = toEl.getBoundingClientRect();
+  const fx = document.getElementById('fxLayer');
+
+  for (const card of stolenCards) {
+    const fly = document.createElement('div');
+    fly.className = 'flying-card';
+    fly.innerHTML = renderCardSVG(card.id);
+    fly.style.left = `${fromRect.left + 10}px`;
+    fly.style.top = `${fromRect.top}px`;
+    fly.style.width = `32px`;
+    fly.style.height = `52px`;
+    fly.style.boxShadow = '0 0 0 2px #f87171, 0 8px 20px rgba(220,38,38,0.45)';
+    fly.style.transition = 'all 1.0s cubic-bezier(0.2, 0.8, 0.2, 1)';
+    fx.appendChild(fly);
+
+    playSfx('deal');
+    await sleep(20);
+    if (sid !== gameSessionId) { fly.remove(); return; }
+    fly.style.left = `${toRect.left + 10}px`;
+    fly.style.top = `${toRect.top}px`;
+    fly.style.transform = 'scale(1.12) rotate(1turn)';
+    await sleep(1000);
+    fly.remove();
+  }
+}
+
+async function executeTurn(who, handIdx, isAuto = false) {
+  const sid = gameSessionId;
+  state.busy = true;
+  highlightField(0);
+
+  const isHumanTurn = (who === 'player' || (who === 'cpu' && isTwoPlayer)) && !isAuto;
+  const hand = who === 'player' ? state.pHand : state.cHand;
+  const cap = who === 'player' ? state.pCap : state.cCap;
+  const card = handIdx >= 0 ? hand[handIdx] : null;
+
+  let specialEvents = [];
+  let pendingSingleMatch = null;
+  let handPlacedOnEmpty = false;
+  let handMatchedTwo = false;
+
+  if (card) {
+    const sameMonthInHand = hand.filter(c => c.m === card.m);
+    const matches = state.field.filter(c => c.m === card.m);
+    const isBomb = sameMonthInHand.length === 3 && matches.length > 0;
+
+    const handEl = who === 'player' ? document.getElementById('phand-' + handIdx) : (document.getElementById('cpuHand').children[handIdx] || null);
+    const startRect = handEl ? handEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: who === 'player' ? window.innerHeight - 90 : 20, width: 48, height: 78 };
+
+    if (isBomb) {
+      sameMonthInHand.forEach(bc => {
+        const idx = hand.findIndex(hc => hc.id === bc.id);
+        if (idx > -1) hand.splice(idx, 1);
+      });
+      renderAll();
+      await animateCardSlap(card, startRect, card.m, sid);
+      if (sid !== gameSessionId) return;
+      state.field = state.field.filter(c => c.m !== card.m);
+      cap.push(...matches, ...sameMonthInHand);
+      specialEvents.push({ type: 'bomb', banner: '폭탄!', steal: 1 });
+      if (who === 'player') state.pShaken = true; else state.cShaken = true;
+      renderAll();
+    } else {
+      hand.splice(handIdx, 1);
+      if (sameMonthInHand.length === 3 && matches.length === 0) {
+        if (isHumanTurn) {
+          const doShake = await promptShakeChoice(card.m, sid);
+          if (sid !== gameSessionId) return;
+          if (doShake) {
+             if (who === 'player') state.pShaken = true;
+             else state.cShaken = true;
+             await showBanner('흔들기! (×2배)', `${card.m}월 패 3장을 보유하여 흔들었습니다`, 800, sid);
+             if (sid !== gameSessionId) return;
+          }
+        } else {
+          if (Math.random() > 0.1) {
+             state.cShaken = true;
+             await showBanner('흔들기! (×2배)', `${card.m}월 패 3장을 보유하여 흔들었습니다`, 800, sid);
+             if (sid !== gameSessionId) return;
+          }
+        }
+      }
+
+      renderAll();
+
+      if (matches.length === 0) {
+        handPlacedOnEmpty = true;
+        await animateCardMoveOnly(card, startRect, card.m, sid);
+        if (sid !== gameSessionId) return;
+        state.field.push(card);
+        renderAll();
+      } else if (matches.length === 3) {
+        await animateCardSlap(card, startRect, card.m, sid);
+        if (sid !== gameSessionId) return;
+        state.field = state.field.filter(c => c.m !== card.m);
+        cap.push(...matches, card);
+        specialEvents.push({ type: 'ppeok_eat', banner: '뻑 먹기!', steal: 1 });
+        renderAll();
+      } else if (matches.length === 2) {
+        let chosenCard = matches[0];
+        if (isHumanTurn) {
+          chosenCard = await promptPlayerFieldChoice(matches, sid);
+          if (sid !== gameSessionId) return;
+          if (!chosenCard) {
+            hand.splice(handIdx, 0, card);
+            state.busy = false;
+            renderAll();
+            return;
+          }
+        } else {
+          chosenCard = chooseBestFieldCardForAI(matches);
+        }
+        handMatchedTwo = true;
+        await animateCardSlap(card, startRect, card.m, sid);
+        if (sid !== gameSessionId) return;
+        state.field = state.field.filter(c => c.id !== chosenCard.id);
+        cap.push(chosenCard, card);
+        renderAll();
+      } else {
+        pendingSingleMatch = { fieldCard: matches[0], handCard: card, month: card.m };
+        await animateCardSlap(card, startRect, card.m, sid, true);
+        if (sid !== gameSessionId) return;
+      }
+    }
+  }
+
+  if (state.deck.length > 0) {
+    const drawn = state.deck.pop();
+    const deckEl = document.getElementById('deckStack');
+    const deckRect = deckEl ? deckEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 50, height: 81 };
+
+    if (pendingSingleMatch && drawn.m === pendingSingleMatch.month) {
+      await animateCardSlap(drawn, deckRect, drawn.m, sid);
+      if (sid !== gameSessionId) return;
+      if (state.tempSlapCard) { state.tempSlapCard.remove(); state.tempSlapCard = null; }
+      state.field.push(pendingSingleMatch.handCard, drawn);
+      pendingSingleMatch = null;
+      renderAll();
+      await showBanner('뻑!', `${drawn.m}월 패 3장이 바닥에 묶입니다`, 800, sid);
+      if (sid !== gameSessionId) return;
+    } else {
+      if (pendingSingleMatch) {
+        if (state.tempSlapCard) { state.tempSlapCard.remove(); state.tempSlapCard = null; }
+        state.field = state.field.filter(c => c.id !== pendingSingleMatch.fieldCard.id);
+        cap.push(pendingSingleMatch.fieldCard, pendingSingleMatch.handCard);
+        pendingSingleMatch = null;
+        renderAll();
+      }
+
+      const dMatches = state.field.filter(c => c.m === drawn.m);
+
+      if (dMatches.length === 0) {
+        await animateCardMoveOnly(drawn, deckRect, drawn.m, sid);
+        if (sid !== gameSessionId) return;
+        state.field.push(drawn);
+        renderAll();
+      } else if (dMatches.length === 3) {
+        await animateCardSlap(drawn, deckRect, drawn.m, sid);
+        if (sid !== gameSessionId) return;
+        state.field = state.field.filter(c => c.m !== drawn.m);
+        cap.push(...dMatches, drawn);
+        specialEvents.push({ type: 'ppeok_eat', banner: '뻑 먹기!', steal: 1 });
+        renderAll();
+      } else if (dMatches.length === 2) {
+        let chosenCard = dMatches[0];
+        if (isHumanTurn) {
+          await animateCardSlap(drawn, deckRect, drawn.m, sid, true);
+          if (sid !== gameSessionId) return;
+          chosenCard = await promptPlayerFieldChoice(dMatches, sid, true);
+          if (sid !== gameSessionId || !chosenCard) return;
+          if (state.tempSlapCard) { state.tempSlapCard.remove(); state.tempSlapCard = null; }
+        } else {
+          chosenCard = chooseBestFieldCardForAI(dMatches);
+          await animateCardSlap(drawn, deckRect, drawn.m, sid);
+          if (sid !== gameSessionId) return;
+        }
+        state.field = state.field.filter(c => c.id !== chosenCard.id);
+        cap.push(chosenCard, drawn);
+        renderAll();
+      } else {
+        await animateCardSlap(drawn, deckRect, drawn.m, sid);
+        if (sid !== gameSessionId) return;
+        state.field = state.field.filter(c => c.id !== dMatches[0].id);
+        cap.push(dMatches[0], drawn);
+        if (card && card.m === drawn.m) {
+          if (handPlacedOnEmpty) {
+            specialEvents.push({ type: 'jjok', banner: '쪽!', steal: 1 });
+          } else if (handMatchedTwo) {
+            specialEvents.push({ type: 'taddak', banner: '따닥!', steal: 1 });
+          }
+        }
+        renderAll();
+      }
+    }
+  } else {
+    if (pendingSingleMatch) {
+      if (state.tempSlapCard) { state.tempSlapCard.remove(); state.tempSlapCard = null; }
+      state.field = state.field.filter(c => c.id !== pendingSingleMatch.fieldCard.id);
+      cap.push(pendingSingleMatch.fieldCard, pendingSingleMatch.handCard);
+      pendingSingleMatch = null;
+      renderAll();
+    }
+  }
+
+  // 바닥 패를 모두 비웠을 때 판쓸이 (마지막 턴 제외)
+  if (state.field.length === 0 && (state.pHand.length > 0 || state.cHand.length > 0)) {
+    specialEvents.push({ type: 'pansseuri', banner: '판쓸이!', steal: 1 });
+  }
+
+  // 판쓸이 / 따닥 / 쪽 / 뻑 먹기 / 폭탄 시 상대 피 1장씩 빼앗기 및 0.8초 배너 연출
+  if (specialEvents.length > 0) {
+    const totalSteal = specialEvents.reduce((s, ev) => s + ev.steal, 0);
+    const stolenCards = stealPiFromOpponent(who, totalSteal);
+    if (stolenCards.length > 0) {
+      renderAll(); // 즉시 바닥에서 피 사라지게 렌더링
+      await animatePiSteal(who, stolenCards, sid);
+      if (sid !== gameSessionId) return;
+    }
+    renderAll();
+    playSfx('yaku');
+
+    for (const ev of specialEvents) {
+      const subMsg = stolenCards.length > 0
+        ? `상대방 피 1장을 빼앗아 옵니다!`
+        : `상대방에게 빼앗을 피가 없습니다`;
+      await showBanner(ev.banner, subMsg, 800, sid);
+      if (sid !== gameSessionId) return;
+    }
+  }
+
+  const hasGukjin = cap.some(c => c.gukjin);
+  if (hasGukjin && !state.AutoGukjin) {
+    if (who === 'player' && !state.pGukjinAsked) {
+      state.pGukjinAsked = true;
+      const useAsPi = await promptGukjinChoice(sid);
+      if (sid !== gameSessionId) return;
+      state.pGukjinAsPi = useAsPi;
+      renderAll();
+    } else if (who === 'cpu' && isTwoPlayer && !state.cGukjinAsked) {
+      state.cGukjinAsked = true;
+      const useAsPi = await promptGukjinChoice(sid);
+      if (sid !== gameSessionId) return;
+      state.cGukjinAsPi = useAsPi;
+      renderAll();
+    }
+  }
+
+  renderAll();
+  await sleep(220);
+  if (sid !== gameSessionId) return;
+
+  const scoreResult = evaluateMatgoScore(cap, who);
+  const totalPts = scoreResult.pts;
+  const lastRecordedScore = who === 'player' ? state.pLastScoredPts : state.cLastScoredPts;
+
+  if (totalPts >= 7 && totalPts > lastRecordedScore) {
+    if (who === 'player') state.pLastScoredPts = totalPts;
+    else state.cLastScoredPts = totalPts;
+    playSfx('yaku');
+
+    if (who === 'player' && state.pHand.length > 0) {
+      state.pendingGoStop = { who: 'player', scoreResult, totalPts };
+      openMatgoGoStopModal('player', scoreResult, totalPts);
+      return;
+    } else if (who === 'cpu' && isTwoPlayer && state.cHand.length > 0) {
+      state.pendingGoStop = { who: 'cpu', scoreResult, totalPts };
+      openMatgoGoStopModal('cpu', scoreResult, totalPts);
+      return;
+    } else if (who === 'cpu') {
+      const doGo = !isTwoPlayer && !state.pGoCount && state.cGoCount < 2 && state.cHand.length > 0 && Math.random() < 0.65;
+      if (doGo) {
+        state.cGoCount++;
+        await showBanner(`상대: ${state.cGoCount}고 (GO)!`, `현재 ${totalPts}점 — 대국을 계속합니다`, 950, sid);
+        if (sid !== gameSessionId) return;
+      } else {
+        await finishRound('cpu', totalPts, scoreResult, sid);
+        return;
+      }
+    } else {
+      await finishRound(who, totalPts, scoreResult, sid);
+      return;
+    }
+  }
+
+  if (state.pHand.length === 0 && state.cHand.length === 0) {
+    await finishRound('draw', 0, null, sid);
+    return;
+  }
+
+  state.turn = who === 'player' ? 'cpu' : 'player';
+  state.busy = false;
+  renderAll();
+
+  if (state.turn === 'cpu' && !isTwoPlayer && state.cHand.length > 0) {
+    await sleep(500);
+    if (sid !== gameSessionId) return;
+    await cpuPlay();
+  } else if (state.turn === 'cpu' && !isTwoPlayer && state.cHand.length === 0 && state.deck.length > 0) {
+    await sleep(500);
+    if (sid !== gameSessionId) return;
+    await executeTurn('cpu', -1, false);
+  } else if (state.turn === 'player' && state.pHand.length === 0 && state.deck.length > 0) {
+    await sleep(500);
+    if (sid !== gameSessionId) return;
+    await executeTurn('player', -1, false);
+  } else if (state.turn === 'cpu' && isTwoPlayer && state.cHand.length === 0 && state.deck.length > 0) {
+    await sleep(500);
+    if (sid !== gameSessionId) return;
+    await executeTurn('cpu', -1, false);
+  } else if (state.cHand.length === 0 && state.pHand.length === 0) {
+    await finishRound('draw', 0, null, sid);
+  }
+}
+
+function evaluateMatgoScore(cap, who) {
+  const ids = new Set(cap.map(c => c.id));
+  const kwang = cap.filter(c => c.type === 'kwang');
+  const hasRain = ids.has('m12-01');
+  let pts = 0;
+  const details = [];
+
+  if (kwang.length === 5) {
+    pts += 15;
+    details.push({ name: '오광 (五光)', pts: 15 });
+  } else if (kwang.length === 4) {
+    pts += 4;
+    details.push({ name: '사광 (四光)', pts: 4 });
+  } else if (kwang.length === 3) {
+    const p = hasRain ? 2 : 3;
+    pts += p;
+    details.push({ name: hasRain ? '비삼광 (雨三光)' : '삼광 (三光)', pts: p });
+  }
+
+  if (ids.has('m01-02') && ids.has('m02-02') && ids.has('m03-02')) {
+    pts += 3;
+    details.push({ name: '홍단 (紅短)', pts: 3 });
+  }
+  if (ids.has('m06-02') && ids.has('m09-02') && ids.has('m10-02')) {
+    pts += 3;
+    details.push({ name: '청단 (靑短)', pts: 3 });
+  }
+  if (ids.has('m04-02') && ids.has('m05-02') && ids.has('m07-02')) {
+    pts += 3;
+    details.push({ name: '초단 (草短)', pts: 3 });
+  }
+
+  if (ids.has('m02-01') && ids.has('m04-01') && ids.has('m08-02')) {
+    pts += 5;
+    details.push({ name: '고도리 (새 3장)', pts: 5 });
+  }
+
+  const taneCards = cap.filter(c => isTaneCard(c, who));
+  if (taneCards.length >= 5) {
+    const tanePts = taneCards.length - 4;
+    pts += tanePts;
+    details.push({ name: `열끗 (${taneCards.length}장)`, pts: tanePts });
+  }
+
+  const tanCards = cap.filter(c => c.type === 'tan');
+  if (tanCards.length >= 5) {
+    const tanPts = tanCards.length - 4;
+    pts += tanPts;
+    details.push({ name: `띠 (${tanCards.length}장)`, pts: tanPts });
+  }
+
+  const piCards = cap.filter(c => isPiCard(c, who));
+  const piCount = piCards.reduce((s, c) => s + (c.pi || 1), 0);
+  if (piCount >= 10) {
+    const piPts = piCount - 9;
+    pts += piPts;
+    details.push({ name: `피 (${piCount}피)`, pts: piPts });
+  }
+
+  return { pts, details, kwangCount: kwang.length, taneCount: taneCards.length, tanCount: tanCards.length, piCount };
+}
+
+function calculateDetailedBreakdown(winner, pts, isChongtong = false) {
+  if (isChongtong) {
+    const carryMult = state.carryMultiplier || 1;
+    const finalPts = 10 * carryMult;
+    return {
+      basePts: 10,
+      goBonusPts: 0,
+      baseTotal: 10,
+      goCount: 0,
+      shakeMult: 1,
+      pibakMult: 1,
+      kwangbakMult: 1,
+      mungttaMult: 1,
+      gobakMult: 1,
+      goMult: 1,
+      carryMult,
+      extraMult: carryMult,
+      extraLabels: carryMult > 1 ? [`나가리(${carryMult}배)`] : ['배수 없음(1배)'],
+      finalPts,
+      formulaText: `[기본 10점] × [흔들기 1배] × [피박/광박/멍따 ${carryMult}배] = 최종 ${finalPts}점`
+    };
+  }
+
+  const pEval = evaluateMatgoScore(state.pCap, 'player');
+  const cEval = evaluateMatgoScore(state.cCap, 'cpu');
+  const winEval = winner === 'player' ? pEval : cEval;
+  const loseEval = winner === 'player' ? cEval : pEval;
+
+  const goCount = winner === 'player' ? state.pGoCount : state.cGoCount;
+  const goBonusPts = goCount === 1 ? 1 : (goCount >= 2 ? 2 : 0);
+  const baseTotal = pts + goBonusPts;
+
+  const winShaken = winner === 'player' ? state.pShaken : state.cShaken;
+  const shakeMult = winShaken ? 2 : 1;
+
+  const pibakMult = (winEval.piCount >= 10 && loseEval.piCount > 0 && loseEval.piCount <= 7) ? 2 : 1;
+  const kwangbakMult = (winEval.kwangCount >= 3 && loseEval.kwangCount === 0) ? 2 : 1;
+  const mungttaMult = (state.mungtta && winEval.taneCount >= 7) ? 2 : 1;
+  const loseGoCount = winner === 'player' ? state.cGoCount : state.pGoCount;
+  const gobakMult = loseGoCount > 0 ? 2 : 1;
+  const goMult = goCount >= 3 ? Math.pow(2, goCount - 2) : 1;
+  const carryMult = state.carryMultiplier > 1 ? state.carryMultiplier : 1;
+
+  const extraMult = pibakMult * kwangbakMult * mungttaMult * gobakMult * goMult * carryMult;
+  const extraLabels = [];
+  if (pibakMult > 1) extraLabels.push('피박(2배)');
+  if (kwangbakMult > 1) extraLabels.push('광박(2배)');
+  if (mungttaMult > 1) extraLabels.push('멍따(2배)');
+  if (gobakMult > 1) extraLabels.push('고박(2배)');
+  if (goMult > 1) extraLabels.push(`${goCount}고(${goMult}배)`);
+  if (carryMult > 1) extraLabels.push(`나가리(${carryMult}배)`);
+  if (extraLabels.length === 0) extraLabels.push('없음(1배)');
+
+  const finalPts = baseTotal * shakeMult * extraMult;
+  const baseLabel = goBonusPts > 0 ? `기본 ${baseTotal}점(족보${pts}+${goCount}고${goBonusPts})` : `기본 ${baseTotal}점`;
+  const formulaText = `[${baseLabel}] × [흔들기 ${shakeMult}배] × [피박/광박/멍따 ${extraMult}배] = 최종 ${finalPts}점`;
+
+  return {
+    basePts: pts,
+    goBonusPts,
+    baseTotal,
+    goCount,
+    shakeMult,
+    pibakMult,
+    kwangbakMult,
+    mungttaMult,
+    gobakMult,
+    goMult,
+    carryMult,
+    extraMult,
+    extraLabels,
+    finalPts,
+    formulaText
+  };
+}
+
+function openMatgoGoStopModal(who, scoreResult, totalPts) {
+  const modal = document.getElementById('gostopModal');
+  const bd = calculateDetailedBreakdown(who, totalPts, false);
+  document.getElementById('gsTitle').textContent = `7점 이상 달성! (현재 스톱 시 최종 ${bd.finalPts}점)`;
+  const yakuRows = scoreResult.details.map(y =>
+    `<div class="yaku-item"><span>${y.name}</span><span style="color:#e11d48;">${y.pts}점</span></div>`
+  ).join('');
+  const previewFormula = `<div style="margin-top:6px;padding:8px 10px;background:linear-gradient(135deg,#e11d48,#9f1239);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:10px;font-size:12px;text-align:center;">
+    ${bd.formulaText}<br><span style="color:#ffe4e6;font-size:11px;">세부 배수: 흔들기(${bd.shakeMult}배) · ${bd.extraLabels.join(' · ')}</span>
+  </div>`;
+  document.getElementById('gsYakuList').innerHTML = yakuRows + previewFormula;
+  modal.classList.remove('hidden');
+}
+
+function promptResultReceiptModal(winner, scoreResult, bd, isChongtong, sid) {
+  return new Promise(resolve => {
+    if (sid !== gameSessionId) return resolve(true);
+    state.resultResolver = resolve;
+
+    const pName = winner === 'player'
+      ? (isTwoPlayer ? '플레이어 1' : '플레이어')
+      : (isTwoPlayer ? '플레이어 2' : '상대(AI)');
+
+    document.getElementById('resTitle').textContent = ` ${pName} 승리! (+${bd.finalPts}점)`;
+
+    const detailsList = (scoreResult && scoreResult.details && scoreResult.details.length > 0)
+      ? scoreResult.details
+      : [{ name: isChongtong ? '총통 (같은 달 4장)' : '기본 족보 점수', pts: bd.basePts }];
+
+    document.getElementById('resYakuList').innerHTML = detailsList.map(y =>
+      `<div class="yaku-item"><span>• ${y.name}</span><span style="color:#d97706;">${y.pts}점</span></div>`
+    ).join('') + (bd.goBonusPts > 0
+      ? `<div class="yaku-item"><span>• ${bd.goCount}고 추가 점수</span><span style="color:#e11d48;">+${bd.goBonusPts}점</span></div>`
+      : '');
+
+    document.getElementById('resReceiptBox').innerHTML = `
+      <div style="display:flex;justify-content:space-between;"><span>기본 점수 합계</span><span>${bd.baseTotal}점</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>흔들기 / 폭탄 배수</span><span>×${bd.shakeMult}배</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>피박 / 광박 / 멍따 등 배수</span><span>×${bd.extraMult}배 (${bd.extraLabels.join(', ')})</span></div>
+      <hr style="border:none;border-top:1px dashed #fda4af;margin:6px 0;">
+      <div style="display:flex;justify-content:space-between;font-size:15px;color:#be123c;"><span>최종 획득 점수</span><span>${bd.finalPts}점</span></div>
+    `;
+
+    document.getElementById('resFormulaBar').textContent = bd.formulaText;
+    document.getElementById('resultModal').classList.remove('hidden');
+  });
+}
+
+function resolveResultModal() {
+  document.getElementById('resultModal').classList.add('hidden');
+  if (state.resultResolver) {
+    const r = state.resultResolver;
+    state.resultResolver = null;
+    r(true);
+  }
+}
+
+async function resolveGoStop(doGo) {
+  const sid = gameSessionId;
+  document.getElementById('gostopModal').classList.add('hidden');
+  const pending = state.pendingGoStop;
+  state.pendingGoStop = null;
+  const who = pending && pending.who ? pending.who : 'player';
+
+  if (doGo) {
+    if (who === 'player') {
+      state.pGoCount++;
+    } else {
+      state.cGoCount++;
+    }
+    playSfx('slap');
+    const goNum = who === 'player' ? state.pGoCount : state.cGoCount;
+    const bonusDesc = goNum === 1 ? '+1점 추가' : goNum === 2 ? '+2점 추가' : `×${Math.pow(2, goNum - 2)}배 적용`;
+    await showBanner(`${goNum}고 (GO)!`, `${bonusDesc} — 추가 점수가 날 때까지 대국을 계속합니다`, 950, sid);
+    if (sid !== gameSessionId) return;
+
+    if (state.pHand.length === 0 && state.cHand.length === 0) {
+      await finishRound('draw', 0, null, sid);
+      return;
+    }
+
+    state.turn = who === 'player' ? 'cpu' : 'player';
+    state.busy = false;
+    renderAll();
+    if (state.turn === 'cpu' && !isTwoPlayer) {
+      await sleep(480);
+      if (sid !== gameSessionId) return;
+      await cpuPlay();
+    }
+  } else {
+    await finishRound(who, pending ? pending.totalPts : 7, pending ? pending.scoreResult : { pts: 7, details: [] }, sid);
+  }
+}
+
+async function finishRound(winner, pts, scoreResult, sid = gameSessionId, isChongtong = false) {
+  if (sid !== gameSessionId) return;
+
+  if (winner === 'draw') {
+    state.carryMultiplier *= 2;
+    await showBanner('무승부 (나가리)', `승부 미결정 · 다음 판 ×${state.carryMultiplier}배 이월`, 1750, sid);
+    if (sid !== gameSessionId) return;
+
+    if (state.round < state.maxRounds) {
+      state.round++;
+      await startRound(sid);
+    } else {
+      const msg = state.pScore > state.cScore
+        ? `최종 승리! (${state.pScore}점 vs ${state.cScore}점)`
+        : state.pScore < state.cScore
+          ? `최종 패배 (${state.pScore}점 vs ${state.cScore}점)`
+          : `최종 무승부 (${state.pScore}점 vs ${state.cScore}점)`;
+      await showBanner(`게임 종료`, msg, 2300, sid);
+      if (sid !== gameSessionId) return;
+      await backToTitle();
+    }
+    return;
+  }
+
+  const bd = calculateDetailedBreakdown(winner, pts, isChongtong);
+  const finalPts = bd.finalPts;
+  state.carryMultiplier = 1;
+
+  if (winner === 'player') {
+    state.pScore += finalPts;
+    state.turn = 'player';
+  } else if (winner === 'cpu') {
+    state.cScore += finalPts;
+    state.turn = 'cpu';
+  }
+  renderAll();
+
+  await promptResultReceiptModal(winner, scoreResult, bd, isChongtong, sid);
+  if (sid !== gameSessionId) return;
+
+  if (state.round < state.maxRounds) {
+    state.round++;
+    await startRound(sid);
+  } else {
+    const msg = state.pScore > state.cScore
+      ? `최종 승리! (${state.pScore}점 vs ${state.cScore}점)`
+      : state.pScore < state.cScore
+        ? `최종 패배 (${state.pScore}점 vs ${state.cScore}점)`
+        : `최종 무승부 (${state.pScore}점 vs ${state.cScore}점)`;
+    await showBanner(`게임 종료`, msg, 2300, sid);
+    if (sid !== gameSessionId) return;
+    await backToTitle();
+    return;
+  }
+}
+initTitleFan();
+
+let selectedRounds = 3;
+const roundsOptions = [3, 6, 12];
+let isTitleStarting = false;
+
+function cycleRounds() {
+  const idx = roundsOptions.indexOf(selectedRounds);
+  selectedRounds = roundsOptions[(idx + 1) % roundsOptions.length];
+  const el = document.getElementById('optRounds');
+  if (el) el.textContent = `${selectedRounds}회전`;
+  state.maxRounds = selectedRounds;
+  window.totalRounds = selectedRounds;
+  playSfx('deal');
+}
+
+async function onFanStageStartClick() {
+  if (isTitleStarting) return;
+  if (!document.getElementById('gameScreen').classList.contains('hidden')) return;
+  isTitleStarting = true;
+
+  const fanWrap = document.getElementById('fanCards');
+  if (fanWrap) {
+    fanWrap.classList.remove('clicked');
+    void fanWrap.offsetWidth;
+    fanWrap.classList.add('clicked');
+  }
+  randomizeFanCards();
+  playSfx('deal');
+
+  await sleep(420);
+  isTitleStarting = false;
+  await startGame(false);
+}
+
+function changeRound(dir) {
+  const idx = roundsOptions.indexOf(selectedRounds);
+  const nextIdx = (idx + (dir || 1) + roundsOptions.length) % roundsOptions.length;
+  selectedRounds = roundsOptions[nextIdx];
+  const el = document.getElementById('optRounds');
+  if (el) el.textContent = `${selectedRounds}회전`;
+  state.maxRounds = selectedRounds;
+  window.totalRounds = selectedRounds;
+}
+</script>
+<script>
+window.totalRounds = 3;
+window.changeRound = changeRound;
+</script>
+</body>
+</html>
