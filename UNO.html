@@ -204,17 +204,29 @@
     .opt-row {
         background: rgba(255, 255, 255, 0.64);
         border-radius: 13px;
-        padding: 12px 16px;
+        padding: 0 16px;
+        height: 44px;
+        min-height: 44px;
+        max-height: 44px;
+        flex: 0 0 44px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         font-size: 13px;
+        line-height: 1.25;
         font-weight: 700;
         color: #132a1e;
-        transition: all 0.16s ease;
+        transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         border: 1px solid rgba(167, 243, 208, 0.92);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
         cursor: pointer;
+    }
+    .opt-row > span:first-child {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        line-height: 18px;
+        white-space: nowrap;
     }
     .opt-row:hover {
         background: rgba(255, 255, 255, 0.92);
@@ -227,18 +239,27 @@
         pointer-events: none;
     }
     .opt-selector {
-        display: flex;
+        display: inline-flex;
         align-items: center;
+        justify-content: flex-end;
+        height: 18px;
         gap: 14px;
+        flex-shrink: 0;
     }
     .opt-val {
         color: #059669;
-        min-width: 48px;
+        min-width: 56px;
         width: auto;
+        height: 18px;
+        line-height: 18px;
         white-space: nowrap;
-        text-align: center;
+        text-align: right;
         font-weight: 800;
         font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
     }
 
     .start-selector {
@@ -778,20 +799,29 @@
     .btn-uno-shout.active:active { transform: scale(0.95); }
     .btn-uno-shout.shouted { opacity: 1; filter: none; border-color: #10b981; box-shadow: 0 0 16px rgba(16, 185, 129, 0.62), inset 0 1px 1px #fff; }
 
-    /* 토스트 메시지 */
+    /* 토스트 메시지 (중앙 요소와 플레이어 3 정중앙 위치 + 화투 중앙 배너 스타일 & 그린&화이트 리퀴드 글래스) */
     #toastBanner {
-        position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.7);
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(236, 253, 245, 0.9) 100%);
+        position: fixed;
+        left: 50%;
+        top: 38%;
+        transform: translate(-50%, -50%);
+        z-index: 999;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.93) 18%, rgba(236, 253, 245, 0.95) 82%, rgba(255, 255, 255, 0) 100%);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        color: #047857; border: 2px solid rgba(16, 185, 129, 0.78); border-radius: 999px;
-        padding: 8px 22px; font-size: 14px; font-weight: 900;
-        z-index: 999; pointer-events: none; opacity: 0;
-        transition: opacity 0.25s, transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        box-shadow: 0 12px 28px rgba(5, 150, 105, 0.22), inset 0 1px 1px #fff;
-        white-space: nowrap; text-align: center;
+        border-top: 2px solid rgba(16, 185, 129, 0.72);
+        border-bottom: 2px solid rgba(16, 185, 129, 0.72);
+        padding: 12px 44px;
+        text-align: center;
+        min-width: 320px;
+        box-shadow: 0 12px 32px rgba(5, 150, 105, 0.16);
+        opacity: 0;
+        transition: opacity 0.22s ease;
     }
-    #toastBanner.show { opacity: 1; transform: translate(-50%, -50%) scale(0.95); }
+    #toastBanner.show { opacity: 1; }
+    .toast-main { font-size: 20px; font-weight: 900; color: #0f2419; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92); }
+    .toast-sub { font-size: 12px; font-weight: 800; color: #047857; margin-top: 3px; }
 
     .modal-overlay {
         position: fixed; inset: 0; background: rgba(6, 36, 22, 0.28);
@@ -854,7 +884,7 @@
 
     <div id="titleScreen">
         <div class="title-left">
-            <div class="fan-stage" onclick="toggleGameMode()" title="클릭하여 대국 모드 변경">
+            <div class="fan-stage" onclick="onFanStageStartClick()">
                 <div class="fan-wrap" id="fanCards">
                     <div class="fan-card" style="background-position: calc(7 * 100% / 13) calc(0 * 100% / 7);"></div>
                     <div class="fan-card" style="background-position: calc(11 * 100% / 13) calc(1 * 100% / 7);"></div>
@@ -862,11 +892,16 @@
                     <div class="fan-card" style="background-position: calc(13 * 100% / 13) calc(4 * 100% / 7);"></div>
                 </div>
             </div>
-            <div class="title-badge">
+            <div class="title-badge" style="cursor:pointer;pointer-events:auto;" onclick="toggleGameMode()" title="클릭하여 대국 모드 변경">
                 <span class="title-num" id="modeBadge">혼자서</span>
                 <img src="https://upload.wikimedia.org/wikipedia/commons/f/f9/UNO_Logo.svg" alt="UNO Logo" class="title-logo" onerror="this.src=buildFallbackLogoURI()">
             </div>
-            <div class="title-caption">카드를 터치(클릭)하면 대국 모드를 변경할 수 있습니다.</div>
+            <p class="title-caption">
+                타이틀을 터치(클릭)하면 대국 모드를 변경할 수 있습니다.
+            </p>
+            <p class="title-caption" style="margin-top:8px;">
+                카드를 터치(클릭)하면 대국을 시작할 수 있습니다.
+            </p>
         </div>
 
         <div class="title-panel">
@@ -898,8 +933,11 @@
                 </div>
             </div>
 
-            <div class="start-selector">
-                <button class="btn-start" onclick="startGame()">시작</button>
+            <div class="opt-row" id="rowWinMode" onclick="changeWinModeCycle()">
+                <span>승부 결정</span>
+                <div class="opt-selector">
+                    <span class="opt-val" id="optWinMode">1위 결정</span>
+                </div>
             </div>
         </div>
     </div>
@@ -1011,6 +1049,30 @@ function positionUnoButton() {
     unoZone.style.left = `${midX}px`;
 }
 
+function positionToastBanner() {
+    const banner = document.getElementById('toastBanner');
+    const centerTable = document.querySelector('.center-table');
+    const p3El = document.getElementById('seatTop');
+    if (!banner || !centerTable) return;
+
+    const cRect = centerTable.getBoundingClientRect();
+    if (cRect.height === 0) return;
+
+    let midY = cRect.top - 24;
+    let midX = cRect.left + cRect.width / 2;
+
+    if (p3El && getComputedStyle(p3El).display !== 'none') {
+        const p3Rect = p3El.getBoundingClientRect();
+        if (p3Rect.height > 0) {
+            midY = (p3Rect.bottom + cRect.top) / 2;
+            midX = (p3Rect.left + p3Rect.right) / 2;
+        }
+    }
+
+    banner.style.left = `${midX}px`;
+    banner.style.top = `${midY}px`;
+}
+
 function adjustScale() {
     const wrapper = document.getElementById('scaleWrapper');
     if (!wrapper) return;
@@ -1018,6 +1080,7 @@ function adjustScale() {
     wrapper.style.height = '100%';
     wrapper.style.transform = 'none';
     positionUnoButton();
+    positionToastBanner();
 }
 window.addEventListener('resize', adjustScale);
 window.addEventListener('DOMContentLoaded', adjustScale);
@@ -1242,6 +1305,9 @@ function updateTitleOptionsUI() {
 
     const humanCount = totalPlayers - aiCount;
     document.getElementById('modeBadge').textContent = (humanCount === 1) ? '혼자서' : '같이';
+
+    const winModeEl = document.getElementById('optWinMode');
+    if (winModeEl) winModeEl.textContent = WIN_MODE_LIST[winModeIdx];
 }
 
 function changeTotalPlayersCycle() {
@@ -1278,15 +1344,7 @@ function randomizeFanCards() {
 }
 
 function toggleGameMode() {
-    playSfx('card');
-    const fanWrap = document.getElementById('fanCards');
-    if (fanWrap) {
-        fanWrap.classList.remove('clicked');
-        void fanWrap.offsetWidth; 
-        fanWrap.classList.add('clicked');
-        setTimeout(() => fanWrap.classList.remove('clicked'), 400);
-    }
-    randomizeFanCards();
+    playSfx('click');
     const humanCount = totalPlayers - aiCount;
     aiCount = (humanCount === 1) ? 0 : totalPlayers - 1;
     updateTitleOptionsUI();
@@ -1349,6 +1407,9 @@ let drawStack = 0;
 let openHandsMode = false;
 let hasDrawnThisTurn = false;
 let lastDrawnCardId = null;
+const WIN_MODE_LIST = ['1위 결정', '순위 결정'];
+let winModeIdx = 0;
+let isTitleStarting = false;
 let pendingWildCard = null;
 let pendingWildIndex = -1;
 let pendingWildStartRect = null;
@@ -1358,6 +1419,33 @@ let isAnimating = false;
 let unoSessionId = 0;
 let currentRankAssign = 1;
 const pendingDrawCardIds = new Set();
+
+function changeWinModeCycle() {
+    playSfx('click');
+    winModeIdx = (winModeIdx + 1) % WIN_MODE_LIST.length;
+    const el = document.getElementById('optWinMode');
+    if (el) el.textContent = WIN_MODE_LIST[winModeIdx];
+}
+
+async function onFanStageStartClick() {
+    if (isTitleStarting || gameActive || isAnimating) return;
+    const gameScreen = document.getElementById('gameScreen');
+    if (gameScreen && gameScreen.style.display === 'grid') return;
+    isTitleStarting = true;
+
+    const fanWrap = document.getElementById('fanCards');
+    if (fanWrap) {
+        fanWrap.classList.remove('clicked');
+        void fanWrap.offsetWidth;
+        fanWrap.classList.add('clicked');
+    }
+    randomizeFanCards();
+    playSfx('card');
+
+    await sleep(420);
+    isTitleStarting = false;
+    startGame();
+}
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -1881,6 +1969,20 @@ async function finalizeCardPlay(player, card) {
     if (player.hand.length === 0) {
         player.rank = currentRankAssign++;
         playSfx('win');
+
+        if (winModeIdx === 0) {
+            let remRank = currentRankAssign;
+            players
+                .filter(p => p.rank === null)
+                .sort((a, b) => a.hand.length - b.hand.length)
+                .forEach(p => { p.rank = remRank++; });
+            gameActive = false;
+            renderAll();
+            await showToast('1위 결정!', `${player.name}님이 패를 모두 털어 1위를 차지했습니다`, 1050);
+            if (sid !== unoSessionId) return;
+            handleGameEnd();
+            return;
+        }
         
         const activePlayersCount = players.filter(p => p.rank === null).length;
         if (activePlayersCount <= 1) {
@@ -1888,8 +1990,11 @@ async function finalizeCardPlay(player, card) {
             if (lastPlayer) {
                 lastPlayer.rank = currentRankAssign;
             }
-            setTimeout(handleGameEnd, 800);
+            gameActive = false;
             renderAll();
+            await showToast('순위 결정 완료!', '모든 플레이어의 최종 순위가 결정되었습니다', 1000);
+            if (sid !== unoSessionId) return;
+            handleGameEnd();
             return;
         }
     }
@@ -1903,15 +2008,18 @@ async function finalizeCardPlay(player, card) {
     const activePlayersCount = players.filter(p => p.rank === null).length;
     
     if (card.type === 'skip') {
-        showToast(`스킵!`);
         skipNext = true;
+        await showToast('스킵!', `${player.name}님의 공격으로 다음 차례를 건너뜁니다`, 800);
+        if (sid !== unoSessionId || !gameActive) return;
     } else if (card.type === 'reverse') {
         if (activePlayersCount === 2) {
-            showToast(`스킵!`);
             skipNext = true;
+            await showToast('스킵!', '2인 대국에서는 다음 차례를 건너뜁니다', 800);
+            if (sid !== unoSessionId || !gameActive) return;
         } else {
             direction *= -1;
-            showToast(`리버스!`);
+            await showToast('리버스!', direction === 1 ? '진행 방향이 시계 방향으로 바뀝니다' : '진행 방향이 반시계 방향으로 바뀝니다', 800);
+            if (sid !== unoSessionId || !gameActive) return;
         }
     } else if (card.type === 'draw2') {
         drawStack += 2;
@@ -2444,6 +2552,10 @@ function handleGameEnd() {
     renderAll();
 
     const modal = document.getElementById('gameResultModal');
+    const titleEl = modal.querySelector('.modal-title');
+    if (titleEl) {
+        titleEl.textContent = winModeIdx === 0 ? '게임 종료! 1위 결정' : '게임 종료! 최종 순위';
+    }
     const listEl = document.getElementById('rankBoardList');
     listEl.innerHTML = '';
     
@@ -2503,12 +2615,21 @@ function closeAllModals() {
 }
 
 let toastTimeout = null;
-function showToast(msg) {
+function showToast(main, sub = '', duration = 1050) {
     const banner = document.getElementById('toastBanner');
-    banner.textContent = msg;
+    if (!banner) return Promise.resolve();
+    banner.innerHTML = `<div class="toast-main">${main}</div>${sub ? `<div class="toast-sub">${sub}</div>` : ''}`;
+    positionToastBanner();
     banner.classList.add('show');
+    requestAnimationFrame(positionToastBanner);
     if (toastTimeout) clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => { banner.classList.remove('show'); }, 2000);
+    return new Promise(resolve => {
+        toastTimeout = setTimeout(() => {
+            banner.classList.remove('show');
+            toastTimeout = null;
+            resolve();
+        }, duration);
+    });
 }
 
 window.addEventListener('DOMContentLoaded', () => {
