@@ -2157,7 +2157,7 @@ async function finalizeCardPlay(player, card) {
                 .forEach(p => { p.rank = remRank++; });
             gameActive = false;
             renderAll();
-            await showToast('1위 결정!', `${player.name}님이 패를 모두 털어 1위를 차지했습니다`, 1050);
+            await showToast('1위 결정!', `${player.name}님이 패를 모두 버려 1위를 차지했습니다`, 1050);
             if (sid !== unoSessionId) return;
             handleGameEnd();
             return;
