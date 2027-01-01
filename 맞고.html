@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>화투</title>
+<title>맞고</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: rgba(0,0,0,0) !important; outline: none !important; }
   html, body {
@@ -844,7 +844,7 @@
     <div class="opt-selector"><span class="opt-val" id="optGukjin">선택</span></div>
   </div>
   <div class="opt-row" onclick="openGalleryModal()">
-    <span>족보 · 화투패</span>
+    <span>맞고 규칙 · 족보 · 화투패</span>
     <div class="opt-selector"><span class="opt-val">보기</span></div>
   </div>
   <div class="opt-row" id="rowRounds" onclick="cycleRounds()">
@@ -874,7 +874,7 @@
 
       <div class="side-controls">
         <button class="ui-btn" onclick="openGalleryModal()">
-          <span>족보 · 화투패</span>
+          <span>맞고 규칙 · 족보 · 화투패</span>
         </button>
         <button class="ui-btn" onclick="toggleAssist()">
           <span>어시스트</span><span class="key-pill" id="assistBadge" style="background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff;border-color:rgba(255,255,255,0.4);">ON</span>
@@ -982,13 +982,13 @@
   <div id="galleryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeGalleryModal()">
     <div class="modal-card" style="max-width: 680px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div class="modal-title">맞고 도감 (규칙 · 족보 · 화투패)</div>
+        <div class="modal-title">맞고 규칙 · 족보 · 화투패</div>
         <button class="ui-btn" onclick="closeGalleryModal()">닫기 </button>
       </div>
       
       <div style="display:flex; gap: 8px; margin: 12px 0;">
         <button class="btn-sub tab-active" id="btnTabJokbo" onclick="switchGalleryTab('jokbo')" style="flex:1;">규칙 · 족보</button>
-        <button class="btn-sub" id="btnTabCards" onclick="switchGalleryTab('cards')" style="flex:1;">48장 화투패 (월별)</button>
+        <button class="btn-sub" id="btnTabCards" onclick="switchGalleryTab('cards')" style="flex:1;">48장 화투패</button>
       </div>
 
       <div id="jokboView" class="hidden" style="display:flex;flex-direction:column;gap:0;"></div>
@@ -1114,7 +1114,7 @@ const jWrap = document.getElementById('jokboView');
 
     const ruleBoxHtml = `
       <div class="rule-box">
-        <h4>맞고 진행 방법</h4>
+        <h4>맞고 규칙</h4>
         <ul>
           <li>각자 <strong>손패 10장</strong>, <strong>바닥패 8장</strong>을 받고 시작하며, 선 정하기에서 더 빠른 월을 뽑은 쪽이 선공합니다.</li>
           <li>차례마다 <strong>손패 1장 내기 → 덱에서 1장 뒤집기</strong> 순으로 같은 월의 바닥패를 가져옵니다. (같은 월이 2장 깔려 있으면 원하는 패 1장 선택)</li>
